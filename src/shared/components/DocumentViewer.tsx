@@ -13,6 +13,7 @@ import {
 import { pdfjsLib } from "../../core/pdf/pdfjs-init";
 import { RedactionBox, WatermarkConfig } from "../../features/identity-protection/types";
 import { buildWatermarkString } from "../../features/identity-protection/identity-engine";
+import { useI18n } from "../i18n/useI18n";
 
 interface DocumentViewerProps {
   bytes: Uint8Array | null;
@@ -36,6 +37,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
   onPageChange,
   height = "560px",
 }) => {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -182,10 +184,10 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       >
         <FileText size={48} style={{ opacity: 0.35, marginBottom: 12 }} />
         <div style={{ fontWeight: 600, fontSize: "0.9375rem", color: "var(--color-text-main)", marginBottom: 4 }}>
-          No Document Selected
+          {t("viewer.emptyTitle")}
         </div>
         <div style={{ fontSize: "0.8125rem", maxWidth: 280 }}>
-          Upload a PDF or image in the left panel to preview with real-time watermark and redaction overlays.
+          {t("viewer.emptyDesc")}
         </div>
       </div>
     );
@@ -230,7 +232,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 className="btn-icon"
                 disabled={currentPage <= 1}
                 onClick={handlePrevPage}
-                title="Previous Page"
+                title={t("viewer.prevPage")}
               >
                 <ChevronLeft size={16} />
               </button>
@@ -242,7 +244,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 className="btn-icon"
                 disabled={currentPage >= totalPages}
                 onClick={handleNextPage}
-                title="Next Page"
+                title={t("viewer.nextPage")}
               >
                 <ChevronRight size={16} />
               </button>
@@ -253,16 +255,16 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
         {/* Zoom and Preview Controls */}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 2, background: "#ffffff", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "2px 4px" }}>
-            <button type="button" className="btn-icon" onClick={handleZoomOut} title="Zoom Out">
+            <button type="button" className="btn-icon" onClick={handleZoomOut} title={t("viewer.zoomOut")}>
               <ZoomOut size={14} />
             </button>
             <span style={{ fontSize: "0.75rem", width: 44, textAlign: "center", userSelect: "none" }}>
               {Math.round(zoom * 100)}%
             </span>
-            <button type="button" className="btn-icon" onClick={handleZoomIn} title="Zoom In">
+            <button type="button" className="btn-icon" onClick={handleZoomIn} title={t("viewer.zoomIn")}>
               <ZoomIn size={14} />
             </button>
-            <button type="button" className="btn-icon" onClick={handleZoomReset} title="Fit to 100%">
+            <button type="button" className="btn-icon" onClick={handleZoomReset} title={t("viewer.zoomReset")}>
               <Maximize2 size={13} />
             </button>
           </div>
@@ -298,14 +300,14 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
               fontWeight: 500,
             }}
           >
-            Rendering document...
+            {t("viewer.rendering")}
           </div>
         )}
 
         {renderError ? (
           <div style={{ padding: 24, textAlign: "center", color: "#dc2626", maxWidth: 400 }}>
             <ShieldAlert size={36} style={{ margin: "0 auto 8px" }} />
-            <div style={{ fontWeight: 600 }}>Preview Error</div>
+            <div style={{ fontWeight: 600 }}>{t("viewer.errorTitle")}</div>
             <div style={{ fontSize: "0.8125rem", marginTop: 4 }}>{renderError}</div>
           </div>
         ) : (
@@ -424,11 +426,11 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span>
-            Dimensions: {Math.round(pageSize.width)} × {Math.round(pageSize.height)} pt
+            {t("viewer.dimensions", { w: Math.round(pageSize.width), h: Math.round(pageSize.height) })}
           </span>
           {showProtectedOverlay && pageRedactions.length > 0 && (
             <span style={{ color: "var(--color-primary)", fontWeight: 600 }}>
-              {pageRedactions.length} active redaction(s) on page {currentPage}
+              {t("viewer.activeRedactions", { count: pageRedactions.length, page: currentPage })}
             </span>
           )}
         </div>
@@ -443,7 +445,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
               backgroundColor: showProtectedOverlay ? "#16a34a" : "#64748b",
             }}
           />
-          <span>{showProtectedOverlay ? "Live Security Preview Active" : "Original View"}</span>
+          <span>{showProtectedOverlay ? t("viewer.liveActive") : t("viewer.originalView")}</span>
         </div>
       </div>
     </div>

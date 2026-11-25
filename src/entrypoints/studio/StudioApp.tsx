@@ -46,10 +46,12 @@ import { INDONESIAN_PSRE_PROVIDERS } from "../../core/crypto/certificates";
 import { db, StoredIdentity } from "../../core/storage/db";
 import { downloadFile } from "../../shared/utils/download";
 import { DocumentViewer } from "../../shared/components/DocumentViewer";
+import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 
 type StudioTab = "protect" | "sign" | "verify" | "encrypt" | "identities" | "security";
 
 export const StudioApp: React.FC = () => {
+  const { locale, setLocale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<StudioTab>("protect");
 
   // Load hash if present in URL
@@ -474,10 +476,10 @@ export const StudioApp: React.FC = () => {
           </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.2, color: "var(--color-primary)" }}>
-              SecureDocs Studio
+              {t("app.title")}
             </div>
             <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", fontWeight: 500 }}>
-              Local Security Workspace
+              {t("app.subtitle")}
             </div>
           </div>
         </div>
@@ -499,7 +501,7 @@ export const StudioApp: React.FC = () => {
             }}
           >
             <span style={{ width: 6, height: 6, borderRadius: "50%", backgroundColor: "#16a34a" }} />
-            Local Client-Side Sandbox
+            {t("badge.localSandbox")}
           </div>
 
           <div
@@ -517,7 +519,7 @@ export const StudioApp: React.FC = () => {
             }}
           >
             <Shield size={12} />
-            0 Cloud Uploads
+            {t("badge.zeroUploads")}
           </div>
 
           {identities.length > 0 && (
@@ -531,12 +533,14 @@ export const StudioApp: React.FC = () => {
                 cursor: "pointer",
               }}
               onClick={() => switchTab("identities")}
-              title="Click to view signing keys"
+              title={t("header.keyTooltip")}
             >
               <Key size={13} />
-              <span>Key: <strong>{identities[0].publicKeyFingerprint.slice(0, 8)}...</strong></span>
+              <span>{t("header.keyPrefix")} <strong>{identities[0].publicKeyFingerprint.slice(0, 8)}...</strong></span>
             </div>
           )}
+
+          <LanguageToggle locale={locale} setLocale={setLocale} />
         </div>
       </header>
 
@@ -549,42 +553,42 @@ export const StudioApp: React.FC = () => {
             className={`nav-item ${activeTab === "protect" ? "active" : ""}`}
             onClick={() => switchTab("protect")}
           >
-            <FileText size={16} /> Protect
+            <FileText size={16} /> {t("nav.protect")}
           </button>
           <button
             type="button"
             className={`nav-item ${activeTab === "sign" ? "active" : ""}`}
             onClick={() => switchTab("sign")}
           >
-            <FileCheck size={16} /> Sign PDF
+            <FileCheck size={16} /> {t("nav.sign")}
           </button>
           <button
             type="button"
             className={`nav-item ${activeTab === "verify" ? "active" : ""}`}
             onClick={() => switchTab("verify")}
           >
-            <Eye size={16} /> Verify
+            <Eye size={16} /> {t("nav.verify")}
           </button>
           <button
             type="button"
             className={`nav-item ${activeTab === "encrypt" ? "active" : ""}`}
             onClick={() => switchTab("encrypt")}
           >
-            <Lock size={16} /> Encrypt
+            <Lock size={16} /> {t("nav.encrypt")}
           </button>
           <button
             type="button"
             className={`nav-item ${activeTab === "identities" ? "active" : ""}`}
             onClick={() => switchTab("identities")}
           >
-            <Key size={16} /> Keys
+            <Key size={16} /> {t("nav.keys")}
           </button>
           <button
             type="button"
             className={`nav-item ${activeTab === "security" ? "active" : ""}`}
             onClick={() => switchTab("security")}
           >
-            <Shield size={16} /> Security
+            <Shield size={16} /> {t("nav.security")}
           </button>
         </nav>
 
@@ -599,7 +603,7 @@ export const StudioApp: React.FC = () => {
               <div className="card">
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                   <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: 0, color: "var(--color-primary)" }}>
-                    Document Ingestion
+                    {t("protect.ingestionTitle")}
                   </h2>
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>PDF, PNG, JPG, WebP</span>
                 </div>
@@ -624,10 +628,10 @@ export const StudioApp: React.FC = () => {
                     />
                     <UploadCloud size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />
                     <div style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--color-text-main)" }}>
-                      Drop your document here, or browse files
+                      {t("protect.dropTitle")}
                     </div>
                     <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
-                      Client-side processing • Max 50 MB • Up to 200 pages
+                      {t("protect.dropSub")}
                     </div>
                   </div>
                 ) : (
@@ -650,7 +654,7 @@ export const StudioApp: React.FC = () => {
                         </div>
                         <div style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
                           {(protectFile.meta.size / 1024).toFixed(1)} KB • {protectFile.meta.kind.toUpperCase()}
-                          {protectFile.meta.pageCount && ` • ${protectFile.meta.pageCount} page(s)`}
+                          {protectFile.meta.pageCount && ` • ${t("protect.pages", { count: protectFile.meta.pageCount })}`}
                         </div>
                       </div>
                     </div>
@@ -659,7 +663,7 @@ export const StudioApp: React.FC = () => {
                       type="button"
                       className="btn-icon"
                       onClick={clearProtectFile}
-                      title="Remove and select another document"
+                      title={t("protect.removeDocTooltip")}
                     >
                       <X size={16} />
                     </button>
@@ -672,16 +676,16 @@ export const StudioApp: React.FC = () => {
                 <summary>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <Sliders size={16} style={{ color: "var(--color-accent)" }} />
-                    <span>Watermark Configuration</span>
+                    <span>{t("protect.wmTitle")}</span>
                   </div>
-                  <span className="badge badge-neutral">Active</span>
+                  <span className="badge badge-neutral">{t("badge.active")}</span>
                 </summary>
 
                 <div className="collapsible-content">
                   {/* Style Presets */}
                   <div style={{ marginBottom: 12 }}>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 6 }}>
-                      Visual Style Preset
+                      {t("protect.wmPresetLabel")}
                     </label>
                     <div className="segmented-control" style={{ width: "100%", display: "flex" }}>
                       <button
@@ -690,7 +694,7 @@ export const StudioApp: React.FC = () => {
                         style={{ flex: 1 }}
                         onClick={() => handleStylePresetChange("diagonal")}
                       >
-                        Diagonal Stamp
+                        {t("protect.wmPresetDiagonal")}
                       </button>
                       <button
                         type="button"
@@ -698,7 +702,7 @@ export const StudioApp: React.FC = () => {
                         style={{ flex: 1 }}
                         onClick={() => handleStylePresetChange("centered")}
                       >
-                        Centered Banner
+                        {t("protect.wmPresetCentered")}
                       </button>
                       <button
                         type="button"
@@ -706,7 +710,7 @@ export const StudioApp: React.FC = () => {
                         style={{ flex: 1 }}
                         onClick={() => handleStylePresetChange("repeated")}
                       >
-                        Repeated Grid
+                        {t("protect.wmPresetRepeated")}
                       </button>
                     </div>
                   </div>
@@ -714,14 +718,14 @@ export const StudioApp: React.FC = () => {
                   {/* Watermark Text */}
                   <div style={{ marginBottom: 10 }}>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                      Watermark Main Text
+                      {t("protect.wmMainText")}
                     </label>
                     <input
                       type="text"
                       className="input"
                       value={wmConfig.text}
                       onChange={(e) => setWmConfig({ ...wmConfig, text: e.target.value })}
-                      placeholder="e.g. ONLY FOR VERIFICATION"
+                      placeholder={t("protect.wmMainTextPlaceholder")}
                     />
                   </div>
 
@@ -729,26 +733,26 @@ export const StudioApp: React.FC = () => {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                        Recipient Label
+                        {t("protect.wmRecipient")}
                       </label>
                       <input
                         type="text"
                         className="input"
                         value={wmConfig.recipient || ""}
                         onChange={(e) => setWmConfig({ ...wmConfig, recipient: e.target.value })}
-                        placeholder="e.g. Bank XYZ"
+                        placeholder={t("protect.wmRecipientPlaceholder")}
                       />
                     </div>
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                        Purpose Label
+                        {t("protect.wmPurpose")}
                       </label>
                       <input
                         type="text"
                         className="input"
                         value={wmConfig.purpose || ""}
                         onChange={(e) => setWmConfig({ ...wmConfig, purpose: e.target.value })}
-                        placeholder="e.g. Loan Application"
+                        placeholder={t("protect.wmPurposePlaceholder")}
                       />
                     </div>
                   </div>
@@ -757,23 +761,23 @@ export const StudioApp: React.FC = () => {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 12 }}>
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                        Color
+                        {t("protect.wmColor")}
                       </label>
                       <select
                         className="select"
                         value={wmConfig.color}
                         onChange={(e) => setWmConfig({ ...wmConfig, color: e.target.value as any })}
                       >
-                        <option value="red">Crimson Red</option>
-                        <option value="blue">Tech Blue</option>
-                        <option value="gray">Slate Gray</option>
-                        <option value="black">Solid Black</option>
+                        <option value="red">{t("protect.wmColorRed")}</option>
+                        <option value="blue">{t("protect.wmColorBlue")}</option>
+                        <option value="gray">{t("protect.wmColorGray")}</option>
+                        <option value="black">{t("protect.wmColorBlack")}</option>
                       </select>
                     </div>
 
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                        Opacity: {Math.round(wmConfig.opacity * 100)}%
+                        {t("protect.wmOpacity", { pct: Math.round(wmConfig.opacity * 100) })}
                       </label>
                       <input
                         type="range"
@@ -788,7 +792,7 @@ export const StudioApp: React.FC = () => {
 
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                        Font Size: {wmConfig.fontSize || 22}px
+                        {t("protect.wmFontSize", { size: wmConfig.fontSize || 22 })}
                       </label>
                       <input
                         type="range"
@@ -806,22 +810,22 @@ export const StudioApp: React.FC = () => {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                        Position
+                        {t("protect.wmPosition")}
                       </label>
                       <select
                         className="select"
                         value={wmConfig.position || "center"}
                         onChange={(e) => setWmConfig({ ...wmConfig, position: e.target.value as any })}
                       >
-                        <option value="center">Center</option>
-                        <option value="top">Top Header</option>
-                        <option value="bottom">Bottom Footer</option>
+                        <option value="center">{t("protect.wmPosCenter")}</option>
+                        <option value="top">{t("protect.wmPosTop")}</option>
+                        <option value="bottom">{t("protect.wmPosBottom")}</option>
                       </select>
                     </div>
 
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                        Rotation: {wmConfig.rotation ?? -35}°
+                        {t("protect.wmRotation", { deg: wmConfig.rotation ?? -35 })}
                       </label>
                       <div style={{ display: "flex", gap: 4 }}>
                         <button
@@ -859,10 +863,10 @@ export const StudioApp: React.FC = () => {
                 <summary>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <Shield size={16} style={{ color: "var(--color-accent)" }} />
-                    <span>Redaction & Sensitive Data Management</span>
+                    <span>{t("protect.redactionTitle")}</span>
                   </div>
                   {redactions.length > 0 && (
-                    <span className="badge badge-success">{redactions.length} Configured</span>
+                    <span className="badge badge-success">{t("badge.configured", { count: redactions.length })}</span>
                   )}
                 </summary>
 
@@ -873,7 +877,7 @@ export const StudioApp: React.FC = () => {
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                         <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-primary)", display: "flex", alignItems: "center", gap: 6 }}>
                           <Sparkles size={14} style={{ color: "var(--color-accent)" }} />
-                          Auto-Detected Sensitive Data
+                          {t("protect.autoDetectTitle")}
                         </span>
 
                         {detectedItems.length > 0 && (
@@ -883,14 +887,14 @@ export const StudioApp: React.FC = () => {
                             style={{ height: 26, fontSize: "0.75rem", padding: "0 8px" }}
                             onClick={redactAllDetected}
                           >
-                            Redact All ({detectedItems.length})
+                            {t("protect.redactAll", { count: detectedItems.length })}
                           </button>
                         )}
                       </div>
 
                       {detectingSensitive ? (
                         <div style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)", fontStyle: "italic" }}>
-                          Scanning PDF text streams for NIK, DOB, NPWP, email, and phone...
+                          {t("protect.scanning")}
                         </div>
                       ) : detectedItems.length > 0 ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -913,7 +917,7 @@ export const StudioApp: React.FC = () => {
                                 </span>
                                 <span style={{ fontFamily: "monospace", fontWeight: 600 }}>{item.value}</span>
                                 <span style={{ color: "var(--color-text-subtle)", marginLeft: 6 }}>
-                                  (Page {item.pageNumber})
+                                  {t("protect.pageParen", { page: item.pageNumber })}
                                 </span>
                               </div>
                               <button
@@ -922,14 +926,14 @@ export const StudioApp: React.FC = () => {
                                 style={{ height: 22, padding: "0 6px", fontSize: "0.6875rem" }}
                                 onClick={() => addDetectedToRedactions(item)}
                               >
-                                + Add
+                                {t("protect.addBtn")}
                               </button>
                             </div>
                           ))}
                         </div>
                       ) : (
                         <div style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
-                          No unmasked NIK or sensitive regex patterns found on loaded document.
+                          {t("protect.noDetected")}
                         </div>
                       )}
                     </div>
@@ -939,7 +943,7 @@ export const StudioApp: React.FC = () => {
                   <div style={{ marginBottom: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                       <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-primary)" }}>
-                        Configured Redaction Regions ({redactions.length})
+                        {t("protect.configuredRegions", { count: redactions.length })}
                       </span>
                       <button
                         type="button"
@@ -947,7 +951,7 @@ export const StudioApp: React.FC = () => {
                         style={{ height: 26, fontSize: "0.75rem", padding: "0 8px" }}
                         onClick={addCustomRedaction}
                       >
-                        <Plus size={13} /> Add Redaction
+                        <Plus size={13} /> {t("protect.addRedaction")}
                       </button>
                     </div>
 
@@ -980,7 +984,7 @@ export const StudioApp: React.FC = () => {
                               className="btn-icon"
                               style={{ width: 22, height: 22, color: "#dc2626" }}
                               onClick={() => removeRedaction(r.id)}
-                              title="Delete this redaction region"
+                              title={t("protect.deleteRedactionTooltip")}
                             >
                               <Trash2 size={13} />
                             </button>
@@ -989,7 +993,7 @@ export const StudioApp: React.FC = () => {
                       </div>
                     ) : (
                       <div style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)", fontStyle: "italic" }}>
-                        No redaction regions configured. Click "+ Add Redaction" or auto-detect sensitive items above.
+                        {t("protect.noRegions")}
                       </div>
                     )}
                   </div>
@@ -1004,9 +1008,9 @@ export const StudioApp: React.FC = () => {
                         style={{ marginTop: 2 }}
                       />
                       <div>
-                        <strong>Permanent Content Scrubbing</strong> (Purge underlying text stream tokens)
+                        <strong>{t("protect.scrubTitle")}</strong> {t("protect.scrubSub")}
                         <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", marginTop: 2 }}>
-                          Underlying text tokens and character codes are stripped from page streams, ensuring text cannot be selected or extracted.
+                          {t("protect.scrubDesc")}
                         </div>
                       </div>
                     </label>
@@ -1017,7 +1021,7 @@ export const StudioApp: React.FC = () => {
                         checked={sanitizeMeta}
                         onChange={(e) => setSanitizeMeta(e.target.checked)}
                       />
-                      <span>Sanitize metadata (Title, Author, Subject stripped)</span>
+                      <span>{t("protect.sanitizeMeta")}</span>
                     </label>
                   </div>
                 </div>
@@ -1042,12 +1046,12 @@ export const StudioApp: React.FC = () => {
                 {protectLoading ? (
                   <>
                     <RefreshCw size={16} className="spin" />
-                    <span>Processing Locally in Sandbox...</span>
+                    <span>{t("protect.processing")}</span>
                   </>
                 ) : (
                   <>
                     <Shield size={16} />
-                    <span>Apply Protection & Permanent Redaction</span>
+                    <span>{t("protect.applyBtn")}</span>
                   </>
                 )}
               </button>
@@ -1059,10 +1063,10 @@ export const StudioApp: React.FC = () => {
                     <CheckCircle size={20} style={{ color: "var(--color-success-text)", flexShrink: 0, marginTop: 2 }} />
                     <div>
                       <div style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-success-text)" }}>
-                        Protection Applied Successfully!
+                        {t("protect.successTitle")}
                       </div>
                       <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 2 }}>
-                        Watermark burned, metadata sanitized, and underlying content purged.
+                        {t("protect.successDesc")}
                       </div>
                     </div>
                   </div>
@@ -1080,7 +1084,7 @@ export const StudioApp: React.FC = () => {
                         )
                       }
                     >
-                      <Download size={15} /> Download Protected File
+                      <Download size={15} /> {t("protect.downloadBtn")}
                     </button>
 
                     <button
@@ -1095,7 +1099,7 @@ export const StudioApp: React.FC = () => {
                       }
                     >
                       {copiedKey === "receipt" ? <Check size={14} /> : <Copy size={14} />}
-                      {copiedKey === "receipt" ? "Copied!" : "Copy Details"}
+                      {copiedKey === "receipt" ? t("protect.copied") : t("protect.copyDetails")}
                     </button>
                   </div>
                 </div>
@@ -1106,7 +1110,7 @@ export const StudioApp: React.FC = () => {
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-primary)" }}>
-                  Live Document Preview
+                  {t("protect.livePreviewTitle")}
                 </span>
 
                 {protectFile && (
@@ -1116,14 +1120,14 @@ export const StudioApp: React.FC = () => {
                       className={`segmented-item ${previewMode === "original" ? "active" : ""}`}
                       onClick={() => setPreviewMode("original")}
                     >
-                      Original
+                      {t("protect.modeOriginal")}
                     </button>
                     <button
                       type="button"
                       className={`segmented-item ${previewMode === "protected" ? "active" : ""}`}
                       onClick={() => setPreviewMode("protected")}
                     >
-                      Protected Preview
+                      {t("protect.modeProtected")}
                     </button>
                   </div>
                 )}
@@ -1171,7 +1175,7 @@ export const StudioApp: React.FC = () => {
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
               <div className="card">
                 <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
-                  PAdES Digital Signature
+                  {t("sign.title")}
                 </h2>
 
                 {!signFile ? (
@@ -1190,9 +1194,9 @@ export const StudioApp: React.FC = () => {
                       style={{ display: "none" }}
                     />
                     <FileCheck size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />
-                    <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>Select PDF to Digitally Sign</div>
+                    <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>{t("sign.dropTitle")}</div>
                     <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
-                      Complies with PAdES Baseline (RFC 5652 CMS SignedData)
+                      {t("sign.dropSub")}
                     </div>
                   </div>
                 ) : (
@@ -1210,7 +1214,7 @@ export const StudioApp: React.FC = () => {
                     <div>
                       <div style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{signFile.meta.name}</div>
                       <div style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
-                        {(signFile.meta.size / 1024).toFixed(1)} KB • {signFile.meta.pageCount} page(s)
+                        {(signFile.meta.size / 1024).toFixed(1)} KB • {t("protect.pages", { count: signFile.meta.pageCount || 1 })}
                       </div>
                     </div>
                     <button type="button" className="btn-icon" onClick={() => setSignFile(null)}>
@@ -1233,9 +1237,8 @@ export const StudioApp: React.FC = () => {
                 >
                   <AlertTriangle size={18} />
                   <div style={{ fontSize: "0.8125rem" }}>
-                    <strong>Pre-Signing Inspection:</strong>{" "}
-                    {signPreInspection.findings[0]?.description ||
-                      "No prior tampering or visual stamp anomalies detected."}
+                    <strong>{t("sign.preInspection")}</strong>{" "}
+                    {signPreInspection.findings[0]?.description || t("sign.preInspectionOk")}
                   </div>
                 </div>
               )}
@@ -1244,7 +1247,7 @@ export const StudioApp: React.FC = () => {
               <div className="card">
                 <div style={{ marginBottom: 12 }}>
                   <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                    Select Signing Identity
+                    {t("sign.selectIdentity")}
                   </label>
                   {identities.length > 0 ? (
                     <select
@@ -1260,14 +1263,14 @@ export const StudioApp: React.FC = () => {
                     </select>
                   ) : (
                     <div style={{ fontSize: "0.75rem", color: "var(--color-danger-text)" }}>
-                      No signing key found. Please create one in the Keys tab first.
+                      {t("sign.noKeyError")}
                     </div>
                   )}
                 </div>
 
                 <div style={{ marginBottom: 16 }}>
                   <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                    Attestation Reason
+                    {t("sign.reasonLabel")}
                   </label>
                   <input
                     type="text"
@@ -1286,7 +1289,7 @@ export const StudioApp: React.FC = () => {
                   disabled={!signFile || identities.length === 0 || signLoading}
                   onClick={handleExecuteSigning}
                 >
-                  {signLoading ? "Signing with Hardware Key..." : "Sign PDF with PAdES Detached CMS"}
+                  {signLoading ? t("sign.signing") : t("sign.signBtn")}
                 </button>
               </div>
 
@@ -1296,11 +1299,11 @@ export const StudioApp: React.FC = () => {
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                     <CheckCircle size={18} style={{ color: "var(--color-success-text)" }} />
                     <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-success-text)" }}>
-                      PDF Digitally Signed
+                      {t("sign.successTitle")}
                     </span>
                   </div>
                   <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginBottom: 12 }}>
-                    Signed At: {signResult.signedAt}
+                    {t("sign.signedAt", { time: signResult.signedAt })}
                   </div>
                   <button
                     type="button"
@@ -1310,7 +1313,7 @@ export const StudioApp: React.FC = () => {
                       downloadFile(signResult.bytes, `signed_${signFile?.meta.name || "document.pdf"}`, "application/pdf")
                     }
                   >
-                    <Download size={15} /> Download Signed PDF
+                    <Download size={15} /> {t("sign.downloadBtn")}
                   </button>
                 </div>
               )}
@@ -1335,7 +1338,7 @@ export const StudioApp: React.FC = () => {
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
               <div className="card">
                 <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
-                  Signature Verification & Section 9A Tamper Check
+                  {t("verify.title")}
                 </h2>
 
                 {!verifyFile ? (
@@ -1354,9 +1357,9 @@ export const StudioApp: React.FC = () => {
                       style={{ display: "none" }}
                     />
                     <Eye size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />
-                    <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>Select PDF to Verify</div>
+                    <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>{t("verify.dropTitle")}</div>
                     <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
-                      Anti-overlay inspection, ByteRange validation, and CMS verification
+                      {t("verify.dropSub")}
                     </div>
                   </div>
                 ) : (
@@ -1386,7 +1389,7 @@ export const StudioApp: React.FC = () => {
                 <div className="card">
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                     <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-primary)" }}>
-                      Section 9A Forensic Audit
+                      {t("verify.auditTitle")}
                     </span>
                     <span
                       className={`badge ${
@@ -1399,26 +1402,31 @@ export const StudioApp: React.FC = () => {
 
                   <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: "0.8125rem" }}>
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
-                      <span style={{ color: "var(--color-text-muted)" }}>Cryptographic Signatures:</span>
-                      <strong>{tamperResult.signatureCount} detected ({tamperResult.validSignatureCount} valid)</strong>
+                      <span style={{ color: "var(--color-text-muted)" }}>{t("verify.cryptoSigs")}</span>
+                      <strong>
+                        {t("verify.cryptoSigsVal", {
+                          total: tamperResult.signatureCount,
+                          valid: tamperResult.validSignatureCount,
+                        })}
+                      </strong>
                     </div>
 
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
-                      <span style={{ color: "var(--color-text-muted)" }}>Post-Signature Revisions:</span>
-                      <strong>{tamperResult.laterRevisionCount} appended</strong>
+                      <span style={{ color: "var(--color-text-muted)" }}>{t("verify.laterRevisions")}</span>
+                      <strong>{t("verify.laterRevisionsVal", { count: tamperResult.laterRevisionCount })}</strong>
                     </div>
 
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
-                      <span style={{ color: "var(--color-text-muted)" }}>Fail-Closed Verdict:</span>
+                      <span style={{ color: "var(--color-text-muted)" }}>{t("verify.verdictLabel")}</span>
                       <strong style={{ color: tamperResult.canBeMarkedVerified ? "#16a34a" : "#dc2626" }}>
-                        {tamperResult.canBeMarkedVerified ? "PASSED (Safe to Verify)" : "BLOCKED (Fail-Closed Active)"}
+                        {tamperResult.canBeMarkedVerified ? t("verify.verdictPass") : t("verify.verdictBlocked")}
                       </strong>
                     </div>
                   </div>
 
                   {tamperResult.findings.length > 0 && (
                     <div style={{ marginTop: 12, borderTop: "1px solid var(--color-border)", paddingTop: 8 }}>
-                      <div style={{ fontSize: "0.75rem", fontWeight: 700, marginBottom: 4 }}>Analysis Notes:</div>
+                      <div style={{ fontSize: "0.75rem", fontWeight: 700, marginBottom: 4 }}>{t("verify.notesTitle")}</div>
                       {tamperResult.findings.map((f, idx) => (
                         <div key={idx} style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
                           • {f.description}
@@ -1449,7 +1457,7 @@ export const StudioApp: React.FC = () => {
             <div className="card">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
                 <h2 style={{ fontSize: "1rem", fontWeight: 700, margin: 0, color: "var(--color-primary)" }}>
-                  Authenticated File Container (.sdoc)
+                  {t("encrypt.title")}
                 </h2>
                 <div className="segmented-control">
                   <button
@@ -1460,7 +1468,7 @@ export const StudioApp: React.FC = () => {
                       setEncSuccessBytes(null);
                     }}
                   >
-                    Encrypt to .sdoc
+                    {t("encrypt.modeEncrypt")}
                   </button>
                   <button
                     type="button"
@@ -1470,7 +1478,7 @@ export const StudioApp: React.FC = () => {
                       setEncSuccessBytes(null);
                     }}
                   >
-                    Decrypt .sdoc
+                    {t("encrypt.modeDecrypt")}
                   </button>
                 </div>
               </div>
@@ -1496,10 +1504,10 @@ export const StudioApp: React.FC = () => {
                   />
                   {encryptMode === "encrypt" ? <Lock size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} /> : <Unlock size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />}
                   <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>
-                    Select file to {encryptMode === "encrypt" ? "encrypt" : "decrypt"}
+                    {encryptMode === "encrypt" ? t("encrypt.dropEncrypt") : t("encrypt.dropDecrypt")}
                   </div>
                   <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
-                    Argon2id KDF (64 MiB) + AES-256-GCM authenticated encryption
+                    {t("encrypt.dropSub")}
                   </div>
                 </div>
               ) : (
@@ -1531,28 +1539,28 @@ export const StudioApp: React.FC = () => {
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
                 <div>
                   <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                    Master Passphrase
+                    {t("encrypt.passLabel")}
                   </label>
                   <input
                     type="password"
                     className="input"
                     value={encPass}
                     onChange={(e) => setEncPass(e.target.value)}
-                    placeholder="Enter passphrase..."
+                    placeholder={t("encrypt.passPlaceholder")}
                   />
                 </div>
 
                 {encryptMode === "encrypt" && (
                   <div>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
-                      Confirm Passphrase
+                      {t("encrypt.passConfirmLabel")}
                     </label>
                     <input
                       type="password"
                       className="input"
                       value={encPassConfirm}
                       onChange={(e) => setEncPassConfirm(e.target.value)}
-                      placeholder="Repeat passphrase..."
+                      placeholder={t("encrypt.passConfirmPlaceholder")}
                     />
                   </div>
                 )}
@@ -1567,7 +1575,11 @@ export const StudioApp: React.FC = () => {
                 disabled={!encFile || !encPass || encLoading}
                 onClick={handleRunEncryptDecrypt}
               >
-                {encLoading ? "Processing Argon2id Derivation..." : encryptMode === "encrypt" ? "Encrypt to .sdoc Container" : "Decrypt .sdoc File"}
+                {encLoading
+                  ? t("encrypt.processing")
+                  : encryptMode === "encrypt"
+                  ? t("encrypt.encryptBtn")
+                  : t("encrypt.decryptBtn")}
               </button>
 
               {encSuccessBytes && (
@@ -1584,7 +1596,7 @@ export const StudioApp: React.FC = () => {
                       )
                     }
                   >
-                    <Download size={16} /> Download {encSuccessBytes.name}
+                    <Download size={16} /> {t("encrypt.downloadBtn", { name: encSuccessBytes.name })}
                   </button>
                 </div>
               )}
@@ -1600,7 +1612,7 @@ export const StudioApp: React.FC = () => {
             {/* Identity List & Generation */}
             <div className="card">
               <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
-                Device-Bound Signing Keys (ECDSA P-256)
+                {t("keys.title")}
               </h2>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
@@ -1616,7 +1628,7 @@ export const StudioApp: React.FC = () => {
                   >
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                       <strong>{id.name}</strong>
-                      <span className="badge badge-success">Non-Extractable</span>
+                      <span className="badge badge-success">{t("badge.nonExtractable")}</span>
                     </div>
                     <div style={{ fontSize: "0.6875rem", fontFamily: "monospace", color: "var(--color-text-muted)", marginTop: 4 }}>
                       SHA-256: {id.publicKeyFingerprint}
@@ -1628,20 +1640,20 @@ export const StudioApp: React.FC = () => {
                         style={{ height: 26, fontSize: "0.6875rem" }}
                         onClick={() => handleCopy(id.publicKeyFingerprint, `fp-${id.id}`)}
                       >
-                        {copiedKey === `fp-${id.id}` ? <Check size={12} /> : <Copy size={12} />} Copy Fingerprint
+                        {copiedKey === `fp-${id.id}` ? <Check size={12} /> : <Copy size={12} />} {t("keys.copyFp")}
                       </button>
                       <button
                         type="button"
                         className="btn btn-secondary"
                         style={{ height: 26, fontSize: "0.6875rem", color: "#dc2626" }}
                         onClick={async () => {
-                          if (confirm(`Delete identity ${id.name}?`)) {
+                          if (confirm(t("keys.deleteConfirm", { name: id.name }))) {
                             await deleteIdentity(id.id);
                             await refreshIdentities();
                           }
                         }}
                       >
-                        <Trash2 size={12} /> Delete
+                        <Trash2 size={12} /> {t("keys.delete")}
                       </button>
                     </div>
                   </div>
@@ -1651,7 +1663,7 @@ export const StudioApp: React.FC = () => {
               {/* Generate New Key Form */}
               <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: 12 }}>
                 <div style={{ fontWeight: 600, fontSize: "0.8125rem", marginBottom: 8 }}>
-                  Generate New Signing Key
+                  {t("keys.generateTitle")}
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
                   <input
@@ -1659,7 +1671,7 @@ export const StudioApp: React.FC = () => {
                     className="input"
                     value={newIdentityName}
                     onChange={(e) => setNewIdentityName(e.target.value)}
-                    placeholder="Signer Full Name (e.g. John Doe)"
+                    placeholder={t("keys.namePlaceholder")}
                   />
                   <button
                     type="button"
@@ -1667,7 +1679,7 @@ export const StudioApp: React.FC = () => {
                     disabled={!newIdentityName.trim() || creatingId}
                     onClick={handleCreateIdentity}
                   >
-                    {creatingId ? "Generating..." : "Generate Key"}
+                    {creatingId ? t("keys.generating") : t("keys.generateBtn")}
                   </button>
                 </div>
               </div>
@@ -1678,10 +1690,10 @@ export const StudioApp: React.FC = () => {
               {/* Portable Backup */}
               <div className="card">
                 <h3 style={{ fontSize: "0.875rem", fontWeight: 700, margin: "0 0 8px 0" }}>
-                  Portable Key Backup (.skey)
+                  {t("keys.backupTitle")}
                 </h3>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginBottom: 12 }}>
-                  Export an encrypted backup container protected by Argon2id and AES-256-GCM.
+                  {t("keys.backupDesc")}
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -1690,7 +1702,7 @@ export const StudioApp: React.FC = () => {
                     value={backupIdentityId}
                     onChange={(e) => setBackupIdentityId(e.target.value)}
                   >
-                    <option value="">Select identity to export...</option>
+                    <option value="">{t("keys.backupSelectPlaceholder")}</option>
                     {identities.map((id) => (
                       <option key={id.id} value={id.id}>
                         {id.name}
@@ -1703,7 +1715,7 @@ export const StudioApp: React.FC = () => {
                     className="input"
                     value={backupPass}
                     onChange={(e) => setBackupPass(e.target.value)}
-                    placeholder="Enter backup passphrase..."
+                    placeholder={t("keys.backupPassPlaceholder")}
                   />
 
                   {backupMsg && (
@@ -1718,7 +1730,7 @@ export const StudioApp: React.FC = () => {
                     disabled={!backupIdentityId || !backupPass || backupLoading}
                     onClick={handleExportBackup}
                   >
-                    {backupLoading ? "Exporting..." : "Export .skey Backup"}
+                    {backupLoading ? t("keys.exporting") : t("keys.exportBtn")}
                   </button>
                 </div>
               </div>
@@ -1726,7 +1738,7 @@ export const StudioApp: React.FC = () => {
               {/* Indonesian PSrE Directory */}
               <div className="card">
                 <h3 style={{ fontSize: "0.875rem", fontWeight: 700, margin: "0 0 8px 0" }}>
-                  Indonesian PSrE Directory
+                  {t("keys.psreTitle")}
                 </h3>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   {INDONESIAN_PSRE_PROVIDERS.slice(0, 4).map((p) => (
@@ -1746,7 +1758,7 @@ export const StudioApp: React.FC = () => {
                         <strong>{p.name}</strong>
                         <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)" }}>{p.description}</div>
                       </div>
-                      <span className="badge badge-success">Accredited PSrE</span>
+                      <span className="badge badge-success">{t("badge.accreditedPsre")}</span>
                     </div>
                   ))}
                 </div>
@@ -1762,10 +1774,10 @@ export const StudioApp: React.FC = () => {
           <div style={{ maxWidth: 800, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
             <div className="card">
               <h2 style={{ fontSize: "1rem", fontWeight: 700, margin: "0 0 8px 0", color: "var(--color-primary)" }}>
-                Security Center & Execution Guarantees
+                {t("security.title")}
               </h2>
               <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
-                SecureDocs is designed with absolute client-side privacy boundaries. Below is the audited transparency status for this browser session.
+                {t("security.desc")}
               </div>
             </div>
 
@@ -1773,40 +1785,40 @@ export const StudioApp: React.FC = () => {
               <div className="card">
                 <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
                   <Shield size={16} style={{ color: "#16a34a" }} />
-                  Zero Network Requests
+                  {t("security.zeroNetTitle")}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-                  Host permissions are strictly empty. The extension makes 0 external fetch or telemetry calls.
+                  {t("security.zeroNetDesc")}
                 </div>
               </div>
 
               <div className="card">
                 <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
                   <Key size={16} style={{ color: "var(--color-accent)" }} />
-                  Non-Extractable Keys
+                  {t("security.keysTitle")}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-                  W3C Web Cryptography API ECDSA keys are non-extractable (`extractable: false`). Keys cannot be exfiltrated via JavaScript.
+                  {t("security.keysDesc")}
                 </div>
               </div>
 
               <div className="card">
                 <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
                   <CheckCircle size={16} style={{ color: "#16a34a" }} />
-                  Fail-Closed Verification
+                  {t("security.failClosedTitle")}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-                  Unsigned visual signature stamps, tampered digests, or post-signature changes permanently fail verification.
+                  {t("security.failClosedDesc")}
                 </div>
               </div>
 
               <div className="card">
                 <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
                   <Lock size={16} style={{ color: "var(--color-accent)" }} />
-                  Authenticated .sdoc
+                  {t("security.sdocTitle")}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-                  Protected by Argon2id memory-hard derivation (64 MiB) and AES-256-GCM authenticated encryption.
+                  {t("security.sdocDesc")}
                 </div>
               </div>
             </div>

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Shield, FileCheck, Lock, Key, ExternalLink, ShieldAlert, Eye, Settings } from "lucide-react";
 import { db } from "../../core/storage/db";
+import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 
 export const PopupApp: React.FC = () => {
+  const { locale, setLocale, t } = useI18n();
   const [identityCount, setIdentityCount] = useState<number>(0);
   const [firstFingerprint, setFirstFingerprint] = useState<string | null>(null);
 
@@ -59,19 +61,22 @@ export const PopupApp: React.FC = () => {
               SecureDocs
             </div>
             <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", fontWeight: 500 }}>
-              Client-Side Document Workspace
+              {t("app.popupSubtitle")}
             </div>
           </div>
         </div>
 
-        <button
-          type="button"
-          className="btn-icon"
-          onClick={openOptions}
-          title="Open Security Options & Keys"
-        >
-          <Settings size={16} />
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <LanguageToggle locale={locale} setLocale={setLocale} />
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={openOptions}
+            title={t("popup.settingsTooltip")}
+          >
+            <Settings size={16} />
+          </button>
+        </div>
       </div>
 
       {/* Security Status Card */}
@@ -89,8 +94,8 @@ export const PopupApp: React.FC = () => {
       >
         <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: "#16a34a", flexShrink: 0 }} />
         <div style={{ fontSize: "0.75rem", color: "var(--color-success-text)" }}>
-          <strong style={{ display: "block" }}>Local Sandbox Active</strong>
-          Zero documents or private keys ever leave your device.
+          <strong style={{ display: "block" }}>{t("popup.sandboxTitle")}</strong>
+          {t("popup.sandboxDesc")}
         </div>
       </div>
 
@@ -101,7 +106,7 @@ export const PopupApp: React.FC = () => {
         style={{ width: "100%", height: 38, marginBottom: 8, justifyContent: "center" }}
       >
         <ExternalLink size={15} />
-        Open Document Studio
+        {t("popup.openStudio")}
       </button>
 
       {/* Feature Navigation Grid */}
@@ -113,9 +118,9 @@ export const PopupApp: React.FC = () => {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <ShieldAlert size={14} style={{ color: "var(--color-accent)" }} />
-            Protect & Redact
+            {t("popup.protectTitle")}
           </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>Watermark & Masking</span>
+          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.protectSub")}</span>
         </button>
 
         <button
@@ -125,9 +130,9 @@ export const PopupApp: React.FC = () => {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <FileCheck size={14} style={{ color: "var(--color-accent)" }} />
-            Sign PDF (PAdES)
+            {t("popup.signTitle")}
           </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>Digital Signature</span>
+          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.signSub")}</span>
         </button>
 
         <button
@@ -137,9 +142,9 @@ export const PopupApp: React.FC = () => {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <Eye size={14} style={{ color: "var(--color-accent)" }} />
-            Verify PDF
+            {t("popup.verifyTitle")}
           </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>Anti-Overlay Check</span>
+          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.verifySub")}</span>
         </button>
 
         <button
@@ -149,9 +154,9 @@ export const PopupApp: React.FC = () => {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <Lock size={14} style={{ color: "var(--color-accent)" }} />
-            Encrypt (.sdoc)
+            {t("popup.encryptTitle")}
           </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>Argon2id + AES-GCM</span>
+          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.encryptSub")}</span>
         </button>
       </div>
 
@@ -170,9 +175,9 @@ export const PopupApp: React.FC = () => {
         <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <Key size={12} />
           {identityCount > 0 ? (
-            <span>Key: <strong>{firstFingerprint?.slice(0, 11)}...</strong></span>
+            <span>{t("header.keyPrefix")} <strong>{firstFingerprint?.slice(0, 11)}...</strong></span>
           ) : (
-            <span>No signing key created</span>
+            <span>{t("popup.noKey")}</span>
           )}
         </span>
 
@@ -189,7 +194,7 @@ export const PopupApp: React.FC = () => {
             padding: 0,
           }}
         >
-          Manage Keys
+          {t("popup.manageKeys")}
         </button>
       </div>
     </div>

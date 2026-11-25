@@ -29,8 +29,10 @@ import {
   deleteStoredCertificate,
   INDONESIAN_PSRE_PROVIDERS,
 } from "../../core/crypto/certificates";
+import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 
 export const OptionsApp: React.FC = () => {
+  const { locale, setLocale, t } = useI18n();
   const [identities, setIdentities] = useState<StoredIdentity[]>([]);
   const [certificates, setCertificates] = useState<StoredCertificate[]>([]);
   const [newKeyName, setNewKeyName] = useState("");
@@ -169,16 +171,19 @@ export const OptionsApp: React.FC = () => {
   return (
     <div style={{ maxWidth: 960, margin: "0 auto", padding: "2rem 1.5rem" }}>
       {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
-        <Shield size={32} color="#1e3a8a" />
-        <div>
-          <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 700 }}>
-            SecureDocs — Key Management & Settings
-          </h1>
-          <span style={{ fontSize: "0.875rem", color: "#64748b" }}>
-            Device-bound cryptographic keys, certificate trust anchors, and portable backups
-          </span>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 24 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <Shield size={32} color="#1e3a8a" />
+          <div>
+            <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 700 }}>
+              {t("options.title")}
+            </h1>
+            <span style={{ fontSize: "0.875rem", color: "#64748b" }}>
+              {t("options.subtitle")}
+            </span>
+          </div>
         </div>
+        <LanguageToggle locale={locale} setLocale={setLocale} />
       </div>
 
       {statusMsg && <div className="alert alert-info" style={{ marginBottom: 16 }}>{statusMsg}</div>}
