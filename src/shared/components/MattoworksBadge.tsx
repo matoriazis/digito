@@ -17,10 +17,11 @@ export const MattoworksBadge: React.FC<MattoworksBadgeProps> = ({
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
+        flexWrap: "wrap",
         gap: 6,
         fontSize,
         color: "var(--color-text-subtle)",
-        lineHeight: 1,
+        lineHeight: 1.3,
       }}
     >
       {showAppPrefix && <span>Digito — A Secure Document Tools •</span>}

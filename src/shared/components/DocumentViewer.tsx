@@ -172,6 +172,8 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
         className="glass-panel"
         style={{
           height,
+          maxHeight: "65vh",
+          minHeight: 240,
           border: "1.5px dashed rgba(0, 113, 227, 0.3)",
           display: "flex",
           flexDirection: "column",
@@ -203,23 +205,14 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       }}
     >
       {/* Top Toolbar */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "8px 16px",
-          borderBottom: "1px solid var(--color-border)",
-          backgroundColor: "rgba(255, 255, 255, 0.42)",
-          fontSize: "0.8125rem",
-          fontWeight: 500,
-        }}
-      >
+      <div className="viewer-toolbar">
         {/* Document Information & Page Navigation */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ fontWeight: 600, color: "var(--color-primary)", display: "flex", alignItems: "center", gap: 6 }}>
-            <FileText size={15} />
-            {filename ? (filename.length > 24 ? filename.slice(0, 22) + "..." : filename) : "Document"}
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10, minWidth: 0 }}>
+          <span style={{ fontWeight: 600, color: "var(--color-primary)", display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+            <FileText size={15} style={{ flexShrink: 0 }} />
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 220 }}>
+              {filename || "Document"}
+            </span>
           </span>
 
           {totalPages > 1 && (
@@ -271,16 +264,8 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       {/* Main Canvas / Image Viewport */}
       <div
         ref={containerRef}
-        style={{
-          height,
-          overflow: "auto",
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "center",
-          backgroundColor: "rgba(226, 232, 240, 0.36)",
-          padding: 24,
-          position: "relative",
-        }}
+        className="viewer-viewport"
+        style={{ height }}
       >
         {loading && (
           <div

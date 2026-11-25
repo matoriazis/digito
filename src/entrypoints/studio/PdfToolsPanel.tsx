@@ -300,7 +300,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
       {/* Sub-navigation bar inside PDF Tools */}
       <div
-        className="glass-panel"
+        className="glass-panel sub-nav-bar"
         style={{
           display: "flex",
           alignItems: "center",
@@ -338,7 +338,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
 
       {/* 1. COMPRESS PDF */}
       {subTab === "compress" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)", alignItems: "start" }}>
+        <div className="studio-split-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
             <div className="card">
               <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
@@ -522,7 +522,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
 
       {/* 2. MERGE PDF */}
       {subTab === "merge" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)", alignItems: "start" }}>
+        <div className="studio-split-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
             <div className="card">
               <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
@@ -696,7 +696,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
 
       {/* 3. SPLIT / EXTRACT PDF */}
       {subTab === "split" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)", alignItems: "start" }}>
+        <div className="studio-split-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
             <div className="card">
               <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
@@ -837,7 +837,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
 
       {/* 4. ROTATE PDF */}
       {subTab === "rotate" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)", alignItems: "start" }}>
+        <div className="studio-split-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
             <div className="card">
               <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
@@ -1003,7 +1003,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
 
       {/* 5. IMAGES TO PDF */}
       {subTab === "img2pdf" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)", alignItems: "start" }}>
+        <div className="studio-split-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
             <div className="card">
               <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>

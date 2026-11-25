@@ -121,7 +121,7 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
             <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-primary)", marginBottom: 10 }}>
               {t("howto.benefitsTitle")}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div className="grid-2col-sm">
               <div
                 style={{
                   border: "1px solid var(--color-border)",
@@ -244,6 +244,8 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 10,
             backgroundColor: "rgba(255, 255, 255, 0.5)",
           }}
         >

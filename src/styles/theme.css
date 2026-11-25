@@ -139,9 +139,9 @@ h1, h2, h3, strong {
   padding: var(--space-4) 0;
 }
 
-/* macOS Translucent Window Toolbar Header */
+/*macOS Translucent Window Toolbar Header */
 .app-header {
-  height: 58px;
+  min-height: 58px;
   background: var(--glass-chrome);
   backdrop-filter: var(--glass-blur-heavy);
   -webkit-backdrop-filter: var(--glass-blur-heavy);
@@ -152,10 +152,19 @@ h1, h2, h3, strong {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-4);
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px var(--space-4);
   position: sticky;
   top: 0;
   z-index: 40;
+}
+
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* visionOS / macOS Floating Capsule Glass Dock Bar */
@@ -189,6 +198,8 @@ h1, h2, h3, strong {
   transition: all 0.22s var(--ease-apple);
   user-select: none;
   text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .nav-item:hover {
@@ -609,4 +620,173 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .mattoworks-logo-link:hover {
   opacity: 1;
   transform: translateY(-0.5px);
+}
+
+/* ========================================================= */
+/* RESPONSIVE LAYOUT SYSTEM & BREAKPOINTS                    */
+/* ========================================================= */
+
+.studio-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.grid-2col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.grid-2col-sm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.grid-2col-xs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.grid-3col-sm {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.form-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background-color: rgba(255, 255, 255, 0.42);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.viewer-viewport {
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background-color: rgba(226, 232, 240, 0.36);
+  padding: 24px;
+  position: relative;
+}
+
+.nav-item-more {
+  margin-left: auto;
+}
+
+/* Split-screen laptops & tablets (<= 1024px) */
+@media (max-width: 1024px) {
+  .studio-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hide-below-lg {
+    display: none !important;
+  }
+
+  .viewer-viewport {
+    max-height: 64vh;
+    padding: 16px;
+  }
+}
+
+/* Tablets & medium windows (<= 840px) */
+@media (max-width: 840px) {
+  .grid-2col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav-bar,
+  .sub-nav-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .nav-bar::-webkit-scrollbar,
+  .sub-nav-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-item-more {
+    margin-left: 0;
+  }
+}
+
+/* Mobile & narrow windows (<= 640px) */
+@media (max-width: 640px) {
+  .workspace-container {
+    width: calc(100% - 24px);
+    padding: 14px 0;
+  }
+
+  .app-header {
+    padding: 8px 12px;
+  }
+
+  .card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .collapsible-content {
+    padding: 12px 14px 14px;
+  }
+
+  .grid-2col-sm,
+  .grid-3col-sm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav-item {
+    padding: 7px 12px;
+    font-size: 0.75rem;
+  }
+
+  .viewer-toolbar {
+    padding: 8px 12px;
+  }
+
+  .viewer-viewport {
+    max-height: 56vh;
+    padding: 10px;
+  }
+}
+
+/* Small phones (<= 520px) */
+@media (max-width: 520px) {
+  .grid-2col-xs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-inline-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .form-inline-row > .btn {
+    width: 100%;
+  }
+
+  .hide-below-sm {
+    display: none !important;
+  }
 }

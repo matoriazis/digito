@@ -736,8 +736,9 @@ export const StudioApp: React.FC = () => {
         </div>
 
         {/* Center / Right Badges and Status */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div className="app-header-actions">
           <div
+            className="hide-below-lg"
             style={{
               display: "flex",
               alignItems: "center",
@@ -760,6 +761,7 @@ export const StudioApp: React.FC = () => {
 
           {identities.length > 0 && (
             <div
+              className="hide-below-lg"
               style={{
                 fontSize: "0.75rem",
                 color: "var(--color-text-muted)",
@@ -842,9 +844,8 @@ export const StudioApp: React.FC = () => {
           </button>
           <button
             type="button"
-            className={`nav-item ${activeTab === "pdftools" ? "active" : ""}`}
+            className={`nav-item nav-item-more ${activeTab === "pdftools" ? "active" : ""}`}
             style={{
-              marginLeft: "auto",
               borderRadius: 13,
               border: activeTab === "pdftools" ? undefined : "1px solid rgba(255, 255, 255, 0.78)",
               background: activeTab === "pdftools" ? undefined : "rgba(255, 255, 255, 0.58)",
@@ -863,7 +864,7 @@ export const StudioApp: React.FC = () => {
         {/* TAB 1: PROTECT DOCUMENT WORKSPACE                         */}
         {/* ========================================================= */}
         {activeTab === "protect" && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)", alignItems: "start" }}>
+          <div className="studio-split-grid">
             {/* Left Column: Protection Settings */}
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
               {/* Document Ingestion & Drag Drop Card */}
@@ -997,7 +998,7 @@ export const StudioApp: React.FC = () => {
                   </div>
 
                   {/* Recipient & Purpose */}
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
+                  <div className="grid-2col-xs" style={{ marginBottom: 10 }}>
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
                         {t("protect.wmRecipient")}
@@ -1025,7 +1026,7 @@ export const StudioApp: React.FC = () => {
                   </div>
 
                   {/* Color, Opacity & Font Size */}
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 12 }}>
+                  <div className="grid-3col-sm" style={{ marginBottom: 12 }}>
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
                         {t("protect.wmColor")}
@@ -1074,7 +1075,7 @@ export const StudioApp: React.FC = () => {
                   </div>
 
                   {/* Position / Rotation row */}
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <div className="grid-2col-xs">
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
                         {t("protect.wmPosition")}
@@ -1365,7 +1366,7 @@ export const StudioApp: React.FC = () => {
                           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
                             {t("protect.quickCreateLabel")}
                           </div>
-                          <div style={{ display: "flex", gap: 6 }}>
+                          <div className="form-inline-row">
                             <input
                               type="text"
                               className="input"
@@ -1685,7 +1686,7 @@ export const StudioApp: React.FC = () => {
         {/* TAB 2: SIGN PDF (PAdES BASELINE)                          */}
         {/* ========================================================= */}
         {activeTab === "sign" && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)" }}>
+          <div className="studio-split-grid">
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
               <div className="card">
                 <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
@@ -2016,7 +2017,7 @@ export const StudioApp: React.FC = () => {
         {/* TAB 3: VERIFY SIGNATURES & TAMPER ANALYSIS               */}
         {/* ========================================================= */}
         {activeTab === "verify" && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)" }}>
+          <div className="studio-split-grid">
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
               <div className="card">
                 <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
@@ -2228,7 +2229,7 @@ export const StudioApp: React.FC = () => {
                       </div>
 
                       {!verifyImgPassResult?.verified && (
-                        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                        <div className="form-inline-row" style={{ marginBottom: 8 }}>
                           <input
                             type="password"
                             autoComplete="off"
@@ -2459,7 +2460,7 @@ export const StudioApp: React.FC = () => {
         {/* TAB 5: KEYS & PSrE TRUST DIRECTORY                        */}
         {/* ========================================================= */}
         {activeTab === "identities" && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-4)" }}>
+          <div className="grid-2col">
             {/* Identity List & Generation */}
             <div className="card">
               <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
@@ -2479,16 +2480,16 @@ export const StudioApp: React.FC = () => {
                         backgroundColor: "rgba(255, 255, 255, 0.56)",
                       }}
                     >
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
                         <strong>{id.name}</strong>
                         <span className={`badge ${isExportable ? "badge-success" : "badge-neutral"}`}>
                           {isExportable ? t("badge.backupReady") : t("badge.nonExtractable")}
                         </span>
                       </div>
-                      <div style={{ fontSize: "0.6875rem", fontFamily: "monospace", color: "var(--color-text-muted)", marginTop: 4 }}>
+                      <div style={{ fontSize: "0.6875rem", fontFamily: "monospace", color: "var(--color-text-muted)", marginTop: 4, wordBreak: "break-all" }}>
                         SHA-256: {id.publicKeyFingerprint}
                       </div>
-                      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                         <button
                           type="button"
                           className="btn btn-secondary"
@@ -2521,7 +2522,7 @@ export const StudioApp: React.FC = () => {
                 <div style={{ fontWeight: 600, fontSize: "0.8125rem", marginBottom: 8 }}>
                   {t("keys.generateTitle")}
                 </div>
-                <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+                <div className="form-inline-row" style={{ marginBottom: 10 }}>
                   <input
                     type="text"
                     className="input"
@@ -2784,7 +2785,7 @@ export const StudioApp: React.FC = () => {
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div className="grid-2col-sm">
               <div className="card">
                 <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
                   <Shield size={16} style={{ color: "#16a34a" }} />

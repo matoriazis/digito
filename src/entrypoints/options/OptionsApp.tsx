@@ -169,9 +169,9 @@ export const OptionsApp: React.FC = () => {
   }
 
   return (
-    <div style={{ maxWidth: 960, margin: "0 auto", padding: "2rem 1.5rem" }}>
+    <div style={{ maxWidth: 960, width: "100%", margin: "0 auto", padding: "clamp(1rem, 3vw, 2rem) clamp(0.75rem, 3vw, 1.5rem)" }}>
       {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 24 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 24 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <DigitoLogo size={38} />
           <div>
@@ -196,7 +196,7 @@ export const OptionsApp: React.FC = () => {
           Private keys are generated with W3C Web Crypto (`extractable: false`) and stored in IndexedDB structured cloning. They cannot be exported via scripts.
         </p>
 
-        <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
+        <div className="form-inline-row" style={{ marginBottom: 10 }}>
           <input
             className="input"
             placeholder="New Identity Name (e.g. Work Signature Key)"
@@ -239,7 +239,7 @@ export const OptionsApp: React.FC = () => {
                 backgroundColor: "rgba(255, 255, 255, 0.52)",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 6 }}>
                 <div>
                   <strong>{id.name}</strong>
                   <span
@@ -249,7 +249,7 @@ export const OptionsApp: React.FC = () => {
                     {id.privateKey?.extractable ? t("badge.backupReady") : t("badge.nonExtractable")}
                   </span>
                 </div>
-                <div style={{ display: "flex", gap: 8 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   {id.privateKey?.extractable && (
                     <button
                       onClick={() => handleExportBackup(id)}
@@ -290,7 +290,7 @@ export const OptionsApp: React.FC = () => {
           Explicitly exportable keys can be backed up into an authenticated container encrypted with Argon2id and AES-256-GCM.
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        <div className="grid-2col-sm" style={{ gap: 20 }}>
           <div>
             <h3 style={{ fontSize: "0.875rem", margin: "0 0 8px 0" }}>Restore From Backup</h3>
             <input
