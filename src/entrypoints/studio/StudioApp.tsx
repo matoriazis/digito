@@ -547,10 +547,12 @@ export const StudioApp: React.FC = () => {
 
   const handleVerifyImagePassword = async () => {
     if (!verifyFile || verifyFile.kind === "pdf" || !verifyImgPass) return;
+    const passwordToCheck = verifyImgPass;
+    setVerifyImgPass("");
     setVerifyImgPassLoading(true);
     setVerifyImgPassResult(null);
     try {
-      const res = await verifyImageSecurePassword(verifyFile.bytes, verifyImgPass);
+      const res = await verifyImageSecurePassword(verifyFile.bytes, passwordToCheck);
       setVerifyImgPassResult(res);
     } finally {
       setVerifyImgPassLoading(false);
@@ -2225,24 +2227,27 @@ export const StudioApp: React.FC = () => {
                         {t("verify.imgPassTitle")}
                       </div>
 
-                      <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                        <input
-                          type="password"
-                          className="input"
-                          value={verifyImgPass}
-                          onChange={(e) => setVerifyImgPass(e.target.value)}
-                          placeholder={t("verify.imgPassPlaceholder")}
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          style={{ whiteSpace: "nowrap" }}
-                          disabled={!verifyImgPass || verifyImgPassLoading}
-                          onClick={handleVerifyImagePassword}
-                        >
-                          {verifyImgPassLoading ? t("verify.imgPassVerifying") : t("verify.imgPassBtn")}
-                        </button>
-                      </div>
+                      {!verifyImgPassResult?.verified && (
+                        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                          <input
+                            type="password"
+                            autoComplete="off"
+                            className="input"
+                            value={verifyImgPass}
+                            onChange={(e) => setVerifyImgPass(e.target.value)}
+                            placeholder={t("verify.imgPassPlaceholder")}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            style={{ whiteSpace: "nowrap" }}
+                            disabled={!verifyImgPass || verifyImgPassLoading}
+                            onClick={handleVerifyImagePassword}
+                          >
+                            {verifyImgPassLoading ? t("verify.imgPassVerifying") : t("verify.imgPassBtn")}
+                          </button>
+                        </div>
+                      )}
 
                       {verifyImgPassResult && (
                         verifyImgPassResult.verified ? (
