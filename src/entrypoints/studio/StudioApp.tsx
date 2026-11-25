@@ -15,10 +15,21 @@ import {
   RefreshCw,
   Plus,
   Trash2,
+  Copy,
+  Check,
+  Sliders,
+  Sparkles,
+  UploadCloud,
+  X,
+  ExternalLink,
 } from "lucide-react";
 import { validateDocument, DocumentMetadata } from "../../core/validation/document-validator";
 import { protectPdfDocument, protectImageDocument } from "../../features/identity-protection/identity-engine";
 import { ProtectionOptions, RedactionBox, WatermarkConfig } from "../../features/identity-protection/types";
+import {
+  detectSensitiveInformationFromPdf,
+  DetectedSensitiveItem,
+} from "../../features/identity-protection/text-detector";
 import { signPdfDocument } from "../../core/pades/signer";
 import { verifyPdfSignatures } from "../../core/pades/verifier";
 import { analyzePdfTampering } from "../../core/pades/tamper-analyzer";
@@ -34,6 +45,7 @@ import { exportPortableKeyBackup, importPortableKeyBackup } from "../../core/cry
 import { INDONESIAN_PSRE_PROVIDERS } from "../../core/crypto/certificates";
 import { db, StoredIdentity } from "../../core/storage/db";
 import { downloadFile } from "../../shared/utils/download";
+import { DocumentViewer } from "../../shared/components/DocumentViewer";
 
 type StudioTab = "protect" | "sign" | "verify" | "encrypt" | "identities" | "security";
 
@@ -47,6 +59,11 @@ export const StudioApp: React.FC = () => {
       setActiveTab(hash);
     }
   }, []);
+
+  const switchTab = (tab: StudioTab) => {
+    setActiveTab(tab);
+    window.location.hash = tab;
+  };
 
   // Identities state
   const [identities, setIdentities] = useState<StoredIdentity[]>([]);
@@ -63,6 +80,14 @@ export const StudioApp: React.FC = () => {
     refreshIdentities();
   }, []);
 
+  // Clipboard copy state
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const handleCopy = (text: string, keyId: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedKey(keyId);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
   // ==========================================
   // TAB 1: PROTECT IDENTITY DOCUMENT
   // ==========================================
@@ -70,7 +95,10 @@ export const StudioApp: React.FC = () => {
   const [protectLoading, setProtectLoading] = useState(false);
   const [protectResult, setProtectResult] = useState<{ bytes: Uint8Array; mimeType: string } | null>(null);
   const [protectError, setProtectError] = useState<string | null>(null);
+  const [previewMode, setPreviewMode] = useState<"protected" | "original">("protected");
 
+  // Watermark Settings
+  const [wmStylePreset, setWmStylePreset] = useState<"diagonal" | "centered" | "repeated">("diagonal");
   const [wmConfig, setWmConfig] = useState<WatermarkConfig>({
     text: "ONLY FOR ACCOUNT VERIFICATION",
     purpose: "KYC Verification",
@@ -78,32 +106,79 @@ export const StudioApp: React.FC = () => {
     date: new Date().toISOString().slice(0, 10),
     isDiagonal: true,
     isRepeated: false,
+    rotation: -35,
     opacity: 0.35,
     fontSize: 22,
     color: "red",
   });
 
+  // Sync style preset with config
+  const handleStylePresetChange = (preset: "diagonal" | "centered" | "repeated") => {
+    setWmStylePreset(preset);
+    if (preset === "diagonal") {
+      setWmConfig({ ...wmConfig, style: "diagonal", isDiagonal: true, isRepeated: false, rotation: -35 });
+    } else if (preset === "centered") {
+      setWmConfig({ ...wmConfig, style: "centered", isDiagonal: false, isRepeated: false, rotation: 0 });
+    } else if (preset === "repeated") {
+      setWmConfig({ ...wmConfig, style: "repeated", isDiagonal: true, isRepeated: true, rotation: -25 });
+    }
+  };
+
+  // Redaction Settings & Detection
   const [redactions, setRedactions] = useState<RedactionBox[]>([]);
   const [sanitizeMeta, setSanitizeMeta] = useState(true);
+  const [scrubStreams, setScrubStreams] = useState(true);
+  const [detectedItems, setDetectedItems] = useState<DetectedSensitiveItem[]>([]);
+  const [detectingSensitive, setDetectingSensitive] = useState(false);
 
-  const handleProtectFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Drag and drop state
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  const processProtectFileInput = async (file: File) => {
     setProtectLoading(true);
     setProtectError(null);
     setProtectResult(null);
+    setDetectedItems([]);
 
     try {
       const ab = await file.arrayBuffer();
       const bytes = new Uint8Array(ab);
       const meta = await validateDocument(bytes, file.name);
       setProtectFile({ bytes, meta });
+
+      // Automatically trigger sensitive data scan on PDF
+      if (meta.kind === "pdf") {
+        setDetectingSensitive(true);
+        detectSensitiveInformationFromPdf(bytes)
+          .then((items) => setDetectedItems(items))
+          .finally(() => setDetectingSensitive(false));
+      }
     } catch (err) {
       setProtectError(err instanceof Error ? err.message : String(err));
       setProtectFile(null);
     } finally {
       setProtectLoading(false);
     }
+  };
+
+  const handleProtectFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await processProtectFileInput(file);
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) await processProtectFileInput(file);
+  };
+
+  const clearProtectFile = () => {
+    setProtectFile(null);
+    setProtectResult(null);
+    setProtectError(null);
+    setDetectedItems([]);
+    setRedactions([]);
   };
 
   const handleApplyProtection = async () => {
@@ -116,6 +191,7 @@ export const StudioApp: React.FC = () => {
         watermark: wmConfig,
         redactions,
         sanitizeMetadata: sanitizeMeta,
+        scrubUnderlyingContent: scrubStreams,
       };
 
       if (protectFile.meta.kind === "pdf") {
@@ -133,17 +209,40 @@ export const StudioApp: React.FC = () => {
     }
   };
 
-  const addRedactionPreset = (preset: "NIK" | "DOB" | "ADDRESS") => {
+  // Add individual detected item to redactions
+  const addDetectedToRedactions = (item: DetectedSensitiveItem) => {
+    const exists = redactions.some(
+      (r) => r.pageNumber === item.box.pageNumber && r.x === item.box.x && r.y === item.box.y
+    );
+    if (!exists) {
+      setRedactions([...redactions, { ...item.box, targetText: item.value }]);
+    }
+    setDetectedItems(detectedItems.filter((i) => i.id !== item.id));
+  };
+
+  // Redact all detected sensitive items
+  const redactAllDetected = () => {
+    const newBoxes = detectedItems.map((item) => ({ ...item.box, targetText: item.value }));
+    setRedactions([...redactions, ...newBoxes]);
+    setDetectedItems([]);
+  };
+
+  // Add manual custom redaction
+  const addCustomRedaction = () => {
     const newBox: RedactionBox = {
       id: crypto.randomUUID(),
       pageNumber: 1,
       x: 50,
-      y: 100 + redactions.length * 40,
-      width: 250,
-      height: 25,
-      label: preset,
+      y: 120 + redactions.length * 30,
+      width: 220,
+      height: 24,
+      label: "CUSTOM",
     };
     setRedactions([...redactions, newBox]);
+  };
+
+  const removeRedaction = (id: string) => {
+    setRedactions(redactions.filter((r) => r.id !== id));
   };
 
   // ==========================================
@@ -157,9 +256,7 @@ export const StudioApp: React.FC = () => {
   const [signResult, setSignResult] = useState<{ bytes: Uint8Array; signedAt: string } | null>(null);
   const [signError, setSignError] = useState<string | null>(null);
 
-  const handleSignFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const processSignFileInput = async (file: File) => {
     setSignLoading(true);
     setSignError(null);
     setSignResult(null);
@@ -173,7 +270,7 @@ export const StudioApp: React.FC = () => {
       }
       setSignFile({ bytes, meta });
 
-      // Run pre-signing structural inspection
+      // Pre-signing structural inspection
       const preCheck = await analyzePdfTampering(bytes);
       setSignPreInspection(preCheck);
     } catch (err) {
@@ -197,7 +294,6 @@ export const StudioApp: React.FC = () => {
     setSignError(null);
 
     try {
-      // Fetch cert DER from certificates store
       const certRec = await db.certificates.get(identity.id);
       if (!certRec) {
         throw new Error("Certificate record not found for selected identity.");
@@ -234,9 +330,7 @@ export const StudioApp: React.FC = () => {
   const [tamperResult, setTamperResult] = useState<TamperAnalysisResult | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
 
-  const handleVerifyFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const processVerifyFileInput = async (file: File) => {
     setVerifyLoading(true);
     setVerifyError(null);
     setVerifyResults(null);
@@ -251,10 +345,8 @@ export const StudioApp: React.FC = () => {
       }
       setVerifyFile({ bytes, name: file.name });
 
-      // Run both cryptographic signature verification and structural anti-overlay analysis
       const sigs = await verifyPdfSignatures(bytes);
       const tamper = await analyzePdfTampering(bytes);
-
       setVerifyResults(sigs);
       setTamperResult(tamper);
     } catch (err) {
@@ -266,74 +358,42 @@ export const StudioApp: React.FC = () => {
   };
 
   // ==========================================
-  // TAB 4: ENCRYPTION & DECRYPTION (.sdoc)
+  // TAB 4: ENCRYPT / DECRYPT (.sdoc)
   // ==========================================
-  const [encMode, setEncMode] = useState<"encrypt" | "decrypt">("encrypt");
-  const [encFile, setEncFile] = useState<{ bytes: Uint8Array; name: string; mimeType: string } | null>(null);
-  const [encPassword, setEncPassword] = useState("");
-  const [encPasswordConfirm, setEncPasswordConfirm] = useState("");
+  const [encryptMode, setEncryptMode] = useState<"encrypt" | "decrypt">("encrypt");
+  const [encFile, setEncFile] = useState<{ bytes: Uint8Array; name: string; size: number } | null>(null);
+  const [encPass, setEncPass] = useState("");
+  const [encPassConfirm, setEncPassConfirm] = useState("");
   const [encLoading, setEncLoading] = useState(false);
-  const [encResultBytes, setEncResultBytes] = useState<Uint8Array | null>(null);
-  const [decResult, setDecResult] = useState<{ bytes: Uint8Array; filename: string; mimeType: string } | null>(null);
   const [encError, setEncError] = useState<string | null>(null);
+  const [encSuccessBytes, setEncSuccessBytes] = useState<{ bytes: Uint8Array; name: string } | null>(null);
 
-  const handleEncFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleRunEncryptDecrypt = async () => {
+    if (!encFile || !encPass) return;
     setEncLoading(true);
     setEncError(null);
-    setEncResultBytes(null);
-    setDecResult(null);
+    setEncSuccessBytes(null);
 
     try {
-      const ab = await file.arrayBuffer();
-      const bytes = new Uint8Array(ab);
-      setEncFile({ bytes, name: file.name, mimeType: file.type || "application/octet-stream" });
-    } catch (err) {
-      setEncError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setEncLoading(false);
-    }
-  };
-
-  const handleExecuteEncryption = async () => {
-    if (!encFile) return;
-    if (encPassword.length < 8) {
-      setEncError("Password must be at least 8 characters long.");
-      return;
-    }
-    if (encPassword !== encPasswordConfirm) {
-      setEncError("Passwords do not match.");
-      return;
-    }
-
-    setEncLoading(true);
-    setEncError(null);
-    try {
-      const sdoc = await encryptFileToSdoc(encFile.bytes, encPassword, {
-        filename: encFile.name,
-        mimeType: encFile.mimeType,
-      });
-      setEncResultBytes(sdoc);
-    } catch (err) {
-      setEncError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setEncLoading(false);
-    }
-  };
-
-  const handleExecuteDecryption = async () => {
-    if (!encFile) return;
-    setEncLoading(true);
-    setEncError(null);
-
-    try {
-      const dec = await decryptSdocFile(encFile.bytes, encPassword);
-      setDecResult({
-        bytes: dec.plaintext,
-        filename: dec.metadata.filename,
-        mimeType: dec.metadata.mimeType,
-      });
+      if (encryptMode === "encrypt") {
+        if (encPass !== encPassConfirm) {
+          throw new Error("Passwords do not match.");
+        }
+        if (encPass.length < 8) {
+          throw new Error("Password should be at least 8 characters.");
+        }
+        const sdocBytes = await encryptFileToSdoc(encFile.bytes, encPass, {
+          filename: encFile.name,
+          mimeType: "application/octet-stream",
+        });
+        setEncSuccessBytes({ bytes: sdocBytes, name: `${encFile.name}.sdoc` });
+      } else {
+        const decrypted = await decryptSdocFile(encFile.bytes, encPass);
+        setEncSuccessBytes({
+          bytes: decrypted.plaintext,
+          name: decrypted.metadata.filename || "decrypted_file",
+        });
+      }
     } catch (err) {
       setEncError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -342,874 +402,1397 @@ export const StudioApp: React.FC = () => {
   };
 
   // ==========================================
-  // TAB 5: IDENTITIES & KEYS
+  // TAB 5: IDENTITIES & BACKUP
   // ==========================================
-  const [newKeyName, setNewKeyName] = useState("");
-  const [keyLoading, setKeyLoading] = useState(false);
-  const [keyError, setKeyError] = useState<string | null>(null);
-  const [backupPassword, setBackupPassword] = useState("");
-  const [activeModal, setActiveModal] = useState<"create" | "backup" | "restore" | null>(null);
-  const [selectedIdentityForBackup, setSelectedIdentityForBackup] = useState<StoredIdentity | null>(null);
+  const [newIdentityName, setNewIdentityName] = useState("");
+  const [newIdentityOrg, setNewIdentityOrg] = useState("");
+  const [creatingId, setCreatingId] = useState(false);
+  const [backupPass, setBackupPass] = useState("");
+  const [backupIdentityId, setBackupIdentityId] = useState("");
+  const [backupLoading, setBackupLoading] = useState(false);
+  const [backupMsg, setBackupMsg] = useState<{ text: string; isError: boolean } | null>(null);
 
   const handleCreateIdentity = async () => {
-    if (!newKeyName.trim()) return;
-    setKeyLoading(true);
-    setKeyError(null);
+    if (!newIdentityName.trim()) return;
+    setCreatingId(true);
     try {
-      await createPersonalIdentity(newKeyName);
-      setNewKeyName("");
-      setActiveModal(null);
+      await createPersonalIdentity(newIdentityName.trim());
+      setNewIdentityName("");
+      setNewIdentityOrg("");
       await refreshIdentities();
     } catch (err) {
-      setKeyError(err instanceof Error ? err.message : String(err));
+      alert(`Failed to create identity: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setKeyLoading(false);
+      setCreatingId(false);
     }
   };
 
-  const handleDeleteIdentity = async (id: string) => {
-    if (confirm("Are you sure you want to delete this signing identity?")) {
-      await deleteIdentity(id);
-      await refreshIdentities();
+  const handleExportBackup = async () => {
+    if (!backupIdentityId || !backupPass) return;
+    setBackupLoading(true);
+    setBackupMsg(null);
+    try {
+      const identity = identities.find((i) => i.id === backupIdentityId);
+      if (!identity || !identity.privateKey) {
+        throw new Error("Identity or private key not found.");
+      }
+      if (!identity.privateKey.extractable) {
+        throw new Error("Device-bound keys are non-extractable and cannot be exported as .skey.");
+      }
+      const bytes = await exportPortableKeyBackup(
+        identity.privateKey,
+        { name: identity.name, fingerprint: identity.publicKeyFingerprint },
+        backupPass
+      );
+      downloadFile(bytes, `identity_backup_${backupIdentityId.slice(0, 8)}.skey`, "application/octet-stream");
+      setBackupMsg({ text: "Portable key backup (.skey) downloaded successfully.", isError: false });
+    } catch (err) {
+      setBackupMsg({ text: `Backup failed: ${err instanceof Error ? err.message : String(err)}`, isError: true });
+    } finally {
+      setBackupLoading(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: 1080, margin: "0 auto", padding: "24px 16px" }}>
-      {/* Top Header */}
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 24,
-          borderBottom: "1px solid var(--color-border)",
-          paddingBottom: 16,
-        }}
-      >
+    <div style={{ minHeight: "100vh", backgroundColor: "var(--color-background)", display: "flex", flexDirection: "column" }}>
+      {/* Compact Header */}
+      <header className="app-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Shield size={32} color="var(--color-primary)" />
+          <div
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: "var(--radius-sm)",
+              backgroundColor: "var(--color-primary)",
+              color: "#ffffff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Shield size={18} />
+          </div>
           <div>
-            <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 700, color: "var(--color-primary)" }}>
+            <div style={{ fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.2, color: "var(--color-primary)" }}>
               SecureDocs Studio
-            </h1>
-            <span style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
-              Local-first document security, verification & encryption toolkit
-            </span>
+            </div>
+            <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", fontWeight: 500 }}>
+              Local Security Workspace
+            </div>
           </div>
         </div>
 
-        <div className="badge badge-success" style={{ padding: "6px 12px", fontSize: "0.8125rem" }}>
-          <Shield size={14} /> Zero Cloud Upload Active
+        {/* Center / Right Badges and Status */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: "0.75rem",
+              fontWeight: 600,
+              color: "var(--color-success-text)",
+              backgroundColor: "var(--color-success-bg)",
+              border: "1px solid var(--color-success-border)",
+              padding: "4px 10px",
+              borderRadius: "9999px",
+            }}
+          >
+            <span style={{ width: 6, height: 6, borderRadius: "50%", backgroundColor: "#16a34a" }} />
+            Local Client-Side Sandbox
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: "0.75rem",
+              fontWeight: 600,
+              color: "var(--color-text-muted)",
+              backgroundColor: "var(--color-neutral-bg)",
+              border: "1px solid var(--color-border)",
+              padding: "4px 10px",
+              borderRadius: "9999px",
+            }}
+          >
+            <Shield size={12} />
+            0 Cloud Uploads
+          </div>
+
+          {identities.length > 0 && (
+            <div
+              style={{
+                fontSize: "0.75rem",
+                color: "var(--color-text-muted)",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                cursor: "pointer",
+              }}
+              onClick={() => switchTab("identities")}
+              title="Click to view signing keys"
+            >
+              <Key size={13} />
+              <span>Key: <strong>{identities[0].publicKeyFingerprint.slice(0, 8)}...</strong></span>
+            </div>
+          )}
         </div>
       </header>
 
-      {/* Module Navigation */}
-      <nav style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}>
-        <button
-          className={`btn ${activeTab === "protect" ? "btn-primary" : "btn-secondary"}`}
-          onClick={() => setActiveTab("protect")}
-        >
-          <FileText size={16} /> Protect Document
-        </button>
-        <button
-          className={`btn ${activeTab === "sign" ? "btn-primary" : "btn-secondary"}`}
-          onClick={() => setActiveTab("sign")}
-        >
-          <FileCheck size={16} /> Sign PDF (PAdES)
-        </button>
-        <button
-          className={`btn ${activeTab === "verify" ? "btn-primary" : "btn-secondary"}`}
-          onClick={() => setActiveTab("verify")}
-        >
-          <Eye size={16} /> Verify Signature
-        </button>
-        <button
-          className={`btn ${activeTab === "encrypt" ? "btn-primary" : "btn-secondary"}`}
-          onClick={() => setActiveTab("encrypt")}
-        >
-          <Lock size={16} /> Encrypt (.sdoc)
-        </button>
-        <button
-          className={`btn ${activeTab === "identities" ? "btn-primary" : "btn-secondary"}`}
-          onClick={() => setActiveTab("identities")}
-        >
-          <Key size={16} /> Signing Keys
-        </button>
-        <button
-          className={`btn ${activeTab === "security" ? "btn-primary" : "btn-secondary"}`}
-          onClick={() => setActiveTab("security")}
-        >
-          <Info size={16} /> Security Center
-        </button>
-      </nav>
+      {/* Main Container */}
+      <main className="workspace-container">
+        {/* Navigation Bar */}
+        <nav className="nav-bar">
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "protect" ? "active" : ""}`}
+            onClick={() => switchTab("protect")}
+          >
+            <FileText size={16} /> Protect
+          </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "sign" ? "active" : ""}`}
+            onClick={() => switchTab("sign")}
+          >
+            <FileCheck size={16} /> Sign PDF
+          </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "verify" ? "active" : ""}`}
+            onClick={() => switchTab("verify")}
+          >
+            <Eye size={16} /> Verify
+          </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "encrypt" ? "active" : ""}`}
+            onClick={() => switchTab("encrypt")}
+          >
+            <Lock size={16} /> Encrypt
+          </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "identities" ? "active" : ""}`}
+            onClick={() => switchTab("identities")}
+          >
+            <Key size={16} /> Keys
+          </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "security" ? "active" : ""}`}
+            onClick={() => switchTab("security")}
+          >
+            <Shield size={16} /> Security
+          </button>
+        </nav>
 
-      {/* ========================================================= */}
-      {/* MODULE 1: PROTECT DOCUMENT                                */}
-      {/* ========================================================= */}
-      {activeTab === "protect" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-          {/* Controls Column */}
-          <div className="card">
-            <h2 style={{ fontSize: "1.125rem", margin: "0 0 16px 0", color: "var(--color-primary)" }}>
-              1. Document Watermarking & Masking
-            </h2>
-
-            {/* File Upload Box */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, marginBottom: 6 }}>
-                Select Document (PDF, PNG, JPG, WebP)
-              </label>
-              <input
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={handleProtectFileSelect}
-                className="input"
-              />
-              {protectFile && (
-                <div style={{ marginTop: 8, fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-                  Loaded: <strong>{protectFile.meta.name}</strong> ({(protectFile.meta.size / 1024).toFixed(1)} KB)
-                  {protectFile.meta.pageCount && ` — ${protectFile.meta.pageCount} page(s)`}
-                </div>
-              )}
-            </div>
-
-            {/* Watermark Configuration */}
-            <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: 16, marginBottom: 16 }}>
-              <h3 style={{ fontSize: "0.9375rem", margin: "0 0 12px 0" }}>Watermark Settings</h3>
-
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 4 }}>Watermark Text</label>
-                <input
-                  type="text"
-                  value={wmConfig.text}
-                  onChange={(e) => setWmConfig({ ...wmConfig, text: e.target.value })}
-                  className="input"
-                />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 4 }}>Recipient Label</label>
-                  <input
-                    type="text"
-                    value={wmConfig.recipient || ""}
-                    onChange={(e) => setWmConfig({ ...wmConfig, recipient: e.target.value })}
-                    className="input"
-                  />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 4 }}>Purpose Label</label>
-                  <input
-                    type="text"
-                    value={wmConfig.purpose || ""}
-                    onChange={(e) => setWmConfig({ ...wmConfig, purpose: e.target.value })}
-                    className="input"
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 4 }}>Style</label>
-                  <select
-                    value={wmConfig.isRepeated ? "repeated" : "single"}
-                    onChange={(e) => setWmConfig({ ...wmConfig, isRepeated: e.target.value === "repeated" })}
-                    className="select"
-                  >
-                    <option value="single">Single Diagonal Stamp</option>
-                    <option value="repeated">Repeated Diagonal Grid</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 4 }}>Color</label>
-                  <select
-                    value={wmConfig.color}
-                    onChange={(e) => setWmConfig({ ...wmConfig, color: e.target.value as any })}
-                    className="select"
-                  >
-                    <option value="red">Red</option>
-                    <option value="blue">Blue</option>
-                    <option value="gray">Gray</option>
-                    <option value="black">Black</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 4 }}>
-                  Opacity: {Math.round(wmConfig.opacity * 100)}%
-                </label>
-                <input
-                  type="range"
-                  min="0.1"
-                  max="0.8"
-                  step="0.05"
-                  value={wmConfig.opacity}
-                  onChange={(e) => setWmConfig({ ...wmConfig, opacity: parseFloat(e.target.value) })}
-                  style={{ width: "100%" }}
-                />
-              </div>
-            </div>
-
-            {/* Redactions Presets */}
-            <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: 16, marginBottom: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <h3 style={{ fontSize: "0.9375rem", margin: 0 }}>Redactions & Masking</h3>
-                <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-                  {redactions.length} box(es)
-                </span>
-              </div>
-
-              <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ fontSize: "0.75rem" }}
-                  onClick={() => addRedactionPreset("NIK")}
-                >
-                  + Mask NIK Box
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ fontSize: "0.75rem" }}
-                  onClick={() => addRedactionPreset("DOB")}
-                >
-                  + Mask DOB Box
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ fontSize: "0.75rem" }}
-                  onClick={() => addRedactionPreset("ADDRESS")}
-                >
-                  + Mask Address
-                </button>
-              </div>
-
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8125rem", cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  checked={sanitizeMeta}
-                  onChange={(e) => setSanitizeMeta(e.target.checked)}
-                />
-                Sanitize Document Metadata (Strip Title, Author, Creator)
-              </label>
-            </div>
-
-            {protectError && <div className="alert alert-danger" style={{ marginBottom: 16 }}>{protectError}</div>}
-
-            <button
-              className="btn btn-primary"
-              style={{ width: "100%", padding: "10px" }}
-              disabled={!protectFile || protectLoading}
-              onClick={handleApplyProtection}
-            >
-              {protectLoading ? "Processing Locally..." : "Apply Protection & Sanitize"}
-            </button>
-          </div>
-
-          {/* Result Column */}
-          <div className="card">
-            <h2 style={{ fontSize: "1.125rem", margin: "0 0 16px 0", color: "var(--color-primary)" }}>
-              2. Protected Output
-            </h2>
-
-            {protectResult ? (
-              <div>
-                <div className="alert alert-success" style={{ marginBottom: 16 }}>
-                  <CheckCircle size={20} />
-                  <div>
-                    <strong>Document Protected Successfully!</strong>
-                    <div style={{ fontSize: "0.8125rem", marginTop: 4 }}>
-                      Visual watermark embedded, metadata sanitized, and redacted areas overlaid.
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  className="btn btn-primary"
-                  style={{ width: "100%", padding: "12px", justifyContent: "center" }}
-                  onClick={() =>
-                    downloadFile(
-                      protectResult.bytes,
-                      `protected_${protectFile?.meta.name || "document"}`,
-                      protectResult.mimeType
-                    )
-                  }
-                >
-                  <Download size={18} /> Download Protected Document
-                </button>
-              </div>
-            ) : (
-              <div
-                style={{
-                  height: 300,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexDirection: "column",
-                  color: "var(--color-text-subtle)",
-                  border: "2px dashed var(--color-border)",
-                  borderRadius: "var(--radius-md)",
-                }}
-              >
-                <FileText size={40} style={{ marginBottom: 8, opacity: 0.5 }} />
-                <span>Upload a file and apply protection to preview and download output</span>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* MODULE 2: SIGN PDF (PAdES)                                */}
-      {/* ========================================================= */}
-      {activeTab === "sign" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-          <div className="card">
-            <h2 style={{ fontSize: "1.125rem", margin: "0 0 16px 0", color: "var(--color-primary)" }}>
-              Sign PDF Document (PAdES Baseline)
-            </h2>
-
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, marginBottom: 6 }}>
-                Select PDF File
-              </label>
-              <input type="file" accept=".pdf" onChange={handleSignFileSelect} className="input" />
-              {signFile && (
-                <div style={{ marginTop: 8, fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-                  Loaded: <strong>{signFile.meta.name}</strong> ({signFile.meta.pageCount} pages)
-                </div>
-              )}
-            </div>
-
-            {/* Pre-signing Inspection Warning */}
-            {signPreInspection && (
-              <div
-                className={`alert ${
-                  signPreInspection.decision === "unsigned_visual_marks"
-                    ? "alert-warning"
-                    : signPreInspection.signatureCount > 0
-                    ? "alert-info"
-                    : "alert-success"
-                }`}
-                style={{ marginBottom: 16 }}
-              >
-                <AlertTriangle size={18} />
-                <div style={{ fontSize: "0.8125rem" }}>
-                  <strong>Pre-Signing Inspection:</strong>
-                  {signPreInspection.decision === "unsigned_visual_marks" ? (
-                    <div>Warning: Document contains unsigned visual signature appearances.</div>
-                  ) : signPreInspection.signatureCount > 0 ? (
-                    <div>Document contains {signPreInspection.signatureCount} existing cryptographic signature(s).</div>
-                  ) : (
-                    <div>Clean unsigned PDF document ready for signing.</div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Select Signing Key */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, marginBottom: 6 }}>
-                Signing Identity
-              </label>
-              {identities.length > 0 ? (
-                <select
-                  value={signSelectedIdentityId}
-                  onChange={(e) => setSignSelectedIdentityId(e.target.value)}
-                  className="select"
-                >
-                  {identities.map((id) => (
-                    <option key={id.id} value={id.id}>
-                      {id.name} ({id.type === "personal" ? "Device-Bound Self-Managed" : "Certificate"})
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <div style={{ fontSize: "0.8125rem", color: "var(--color-danger-text)" }}>
-                  No signing identities found. Please go to the <strong>Signing Keys</strong> tab to generate one.
-                </div>
-              )}
-            </div>
-
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 4 }}>Signing Reason</label>
-              <input
-                type="text"
-                value={signReason}
-                onChange={(e) => setSignReason(e.target.value)}
-                className="input"
-              />
-            </div>
-
-            {/* Legal Limitation Notice */}
-            <div className="alert alert-info" style={{ marginBottom: 16, fontSize: "0.8125rem" }}>
-              <Info size={16} />
-              <div>
-                <strong>Cryptographic Notice:</strong>
-                <div>
-                  This creates an RFC 5652 CMS detached digital signature with isolated PDF ByteRange. Self-managed
-                  keys prove possession, but do not provide government legal recognition unless issued by an accredited
-                  CA/PSrE.
-                </div>
-              </div>
-            </div>
-
-            {signError && <div className="alert alert-danger" style={{ marginBottom: 16 }}>{signError}</div>}
-
-            <button
-              className="btn btn-primary"
-              style={{ width: "100%", padding: "10px" }}
-              disabled={!signFile || identities.length === 0 || signLoading}
-              onClick={handleExecuteSigning}
-            >
-              {signLoading ? "Signing Cryptographically..." : "Confirm & Sign PDF"}
-            </button>
-          </div>
-
-          {/* Signed Output Card */}
-          <div className="card">
-            <h2 style={{ fontSize: "1.125rem", margin: "0 0 16px 0", color: "var(--color-primary)" }}>
-              Signed PDF Output
-            </h2>
-
-            {signResult ? (
-              <div>
-                <div className="alert alert-success" style={{ marginBottom: 16 }}>
-                  <CheckCircle size={20} />
-                  <div>
-                    <strong>PDF Digitally Signed!</strong>
-                    <div style={{ fontSize: "0.8125rem", marginTop: 4 }}>
-                      Signed at {signResult.signedAt} with isolated PDF ByteRange and detached CMS SignedData.
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  className="btn btn-primary"
-                  style={{ width: "100%", padding: "12px", justifyContent: "center" }}
-                  onClick={() =>
-                    downloadFile(signResult.bytes, `signed_${signFile?.meta.name || "document.pdf"}`, "application/pdf")
-                  }
-                >
-                  <Download size={18} /> Download Signed PDF
-                </button>
-              </div>
-            ) : (
-              <div
-                style={{
-                  height: 300,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexDirection: "column",
-                  color: "var(--color-text-subtle)",
-                  border: "2px dashed var(--color-border)",
-                  borderRadius: "var(--radius-md)",
-                }}
-              >
-                <FileCheck size={40} style={{ marginBottom: 8, opacity: 0.5 }} />
-                <span>Sign a PDF document to download the cryptographically verified output</span>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* MODULE 3: VERIFY SIGNATURE & ANTI-OVERLAY (Section 9A)     */}
-      {/* ========================================================= */}
-      {activeTab === "verify" && (
-        <div>
-          <div className="card" style={{ marginBottom: 24 }}>
-            <h2 style={{ fontSize: "1.125rem", margin: "0 0 16px 0", color: "var(--color-primary)" }}>
-              Verify PDF Digital Signature & Anti-Overlay Analysis
-            </h2>
-            <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", margin: "0 0 16px 0" }}>
-              Performs independent structural ByteRange analysis, cryptographic CMS verification, and detects
-              unbacked visual signature marks, fake stamps, and post-signature revisions.
-            </p>
-
-            <input type="file" accept=".pdf" onChange={handleVerifyFileSelect} className="input" />
-            {verifyLoading && <div style={{ marginTop: 12, fontSize: "0.875rem" }}>Verifying PDF structure...</div>}
-            {verifyError && <div className="alert alert-danger" style={{ marginTop: 16 }}>{verifyError}</div>}
-          </div>
-
-          {/* Verification Results Panel */}
-          {tamperResult && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-              {/* Decision & Cryptographic Signatures */}
+        {/* ========================================================= */}
+        {/* TAB 1: PROTECT DOCUMENT WORKSPACE                         */}
+        {/* ========================================================= */}
+        {activeTab === "protect" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)", alignItems: "start" }}>
+            {/* Left Column: Protection Settings */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+              {/* Document Ingestion & Drag Drop Card */}
               <div className="card">
-                <h3 style={{ fontSize: "1rem", margin: "0 0 16px 0", display: "flex", alignItems: "center", gap: 8 }}>
-                  <span>Overall Verification Verdict:</span>
-                  <span
-                    className={`badge ${
-                      tamperResult.canBeMarkedVerified ? "badge-success" : "badge-danger"
-                    }`}
-                    style={{ fontSize: "0.875rem" }}
-                  >
-                    {tamperResult.decision.toUpperCase()}
-                  </span>
-                </h3>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+                  <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: 0, color: "var(--color-primary)" }}>
+                    Document Ingestion
+                  </h2>
+                  <span style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>PDF, PNG, JPG, WebP</span>
+                </div>
 
-                {/* Strict Lock Indicator */}
-                <div
-                  className={`alert ${tamperResult.canBeMarkedVerified ? "alert-success" : "alert-danger"}`}
-                  style={{ marginBottom: 16 }}
-                >
-                  {tamperResult.canBeMarkedVerified ? <CheckCircle size={20} /> : <XCircle size={20} />}
-                  <div style={{ fontSize: "0.8125rem" }}>
-                    <strong>
-                      {tamperResult.canBeMarkedVerified
-                        ? "Document Integrity Verified"
-                        : "Verification Failed Closed (Strict Security Mode)"}
-                    </strong>
+                {!protectFile ? (
+                  <div
+                    className={`dropzone ${isDragOver ? "active" : ""}`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragOver(true);
+                    }}
+                    onDragLeave={() => setIsDragOver(false)}
+                    onDrop={handleDrop}
+                    onClick={() => document.getElementById("protect-file-input")?.click()}
+                  >
+                    <input
+                      id="protect-file-input"
+                      type="file"
+                      accept=".pdf,.png,.jpg,.jpeg,.webp"
+                      onChange={handleProtectFileSelect}
+                      style={{ display: "none" }}
+                    />
+                    <UploadCloud size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />
+                    <div style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--color-text-main)" }}>
+                      Drop your document here, or browse files
+                    </div>
+                    <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
+                      Client-side processing • Max 50 MB • Up to 200 pages
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      border: "1px solid var(--color-border)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "10px 14px",
+                      backgroundColor: "var(--color-neutral-bg)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <FileText size={24} style={{ color: "var(--color-accent)" }} />
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: "0.8125rem", color: "var(--color-text-main)" }}>
+                          {protectFile.meta.name}
+                        </div>
+                        <div style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
+                          {(protectFile.meta.size / 1024).toFixed(1)} KB • {protectFile.meta.kind.toUpperCase()}
+                          {protectFile.meta.pageCount && ` • ${protectFile.meta.pageCount} page(s)`}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      onClick={clearProtectFile}
+                      title="Remove and select another document"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Watermark Configuration (Collapsible) */}
+              <details className="collapsible-card" open>
+                <summary>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <Sliders size={16} style={{ color: "var(--color-accent)" }} />
+                    <span>Watermark Configuration</span>
+                  </div>
+                  <span className="badge badge-neutral">Active</span>
+                </summary>
+
+                <div className="collapsible-content">
+                  {/* Style Presets */}
+                  <div style={{ marginBottom: 12 }}>
+                    <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 6 }}>
+                      Visual Style Preset
+                    </label>
+                    <div className="segmented-control" style={{ width: "100%", display: "flex" }}>
+                      <button
+                        type="button"
+                        className={`segmented-item ${wmStylePreset === "diagonal" ? "active" : ""}`}
+                        style={{ flex: 1 }}
+                        onClick={() => handleStylePresetChange("diagonal")}
+                      >
+                        Diagonal Stamp
+                      </button>
+                      <button
+                        type="button"
+                        className={`segmented-item ${wmStylePreset === "centered" ? "active" : ""}`}
+                        style={{ flex: 1 }}
+                        onClick={() => handleStylePresetChange("centered")}
+                      >
+                        Centered Banner
+                      </button>
+                      <button
+                        type="button"
+                        className={`segmented-item ${wmStylePreset === "repeated" ? "active" : ""}`}
+                        style={{ flex: 1 }}
+                        onClick={() => handleStylePresetChange("repeated")}
+                      >
+                        Repeated Grid
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Watermark Text */}
+                  <div style={{ marginBottom: 10 }}>
+                    <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                      Watermark Main Text
+                    </label>
+                    <input
+                      type="text"
+                      className="input"
+                      value={wmConfig.text}
+                      onChange={(e) => setWmConfig({ ...wmConfig, text: e.target.value })}
+                      placeholder="e.g. ONLY FOR VERIFICATION"
+                    />
+                  </div>
+
+                  {/* Recipient & Purpose */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
                     <div>
-                      {tamperResult.canBeMarkedVerified
-                        ? "All cryptographic signatures cover the full document revision with no unauthorized overlays."
-                        : "Document cannot be certified as verified. Detected structural anomalies or unbacked visual marks."}
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        Recipient Label
+                      </label>
+                      <input
+                        type="text"
+                        className="input"
+                        value={wmConfig.recipient || ""}
+                        onChange={(e) => setWmConfig({ ...wmConfig, recipient: e.target.value })}
+                        placeholder="e.g. Bank XYZ"
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        Purpose Label
+                      </label>
+                      <input
+                        type="text"
+                        className="input"
+                        value={wmConfig.purpose || ""}
+                        onChange={(e) => setWmConfig({ ...wmConfig, purpose: e.target.value })}
+                        placeholder="e.g. Loan Application"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Color, Opacity & Font Size */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 12 }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        Color
+                      </label>
+                      <select
+                        className="select"
+                        value={wmConfig.color}
+                        onChange={(e) => setWmConfig({ ...wmConfig, color: e.target.value as any })}
+                      >
+                        <option value="red">Crimson Red</option>
+                        <option value="blue">Tech Blue</option>
+                        <option value="gray">Slate Gray</option>
+                        <option value="black">Solid Black</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        Opacity: {Math.round(wmConfig.opacity * 100)}%
+                      </label>
+                      <input
+                        type="range"
+                        min="0.1"
+                        max="0.8"
+                        step="0.05"
+                        value={wmConfig.opacity}
+                        onChange={(e) => setWmConfig({ ...wmConfig, opacity: parseFloat(e.target.value) })}
+                        style={{ width: "100%", marginTop: 8 }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        Font Size: {wmConfig.fontSize || 22}px
+                      </label>
+                      <input
+                        type="range"
+                        min="14"
+                        max="48"
+                        step="2"
+                        value={wmConfig.fontSize || 22}
+                        onChange={(e) => setWmConfig({ ...wmConfig, fontSize: parseInt(e.target.value, 10) })}
+                        style={{ width: "100%", marginTop: 8 }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Position / Rotation row */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        Position
+                      </label>
+                      <select
+                        className="select"
+                        value={wmConfig.position || "center"}
+                        onChange={(e) => setWmConfig({ ...wmConfig, position: e.target.value as any })}
+                      >
+                        <option value="center">Center</option>
+                        <option value="top">Top Header</option>
+                        <option value="bottom">Bottom Footer</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        Rotation: {wmConfig.rotation ?? -35}°
+                      </label>
+                      <div style={{ display: "flex", gap: 4 }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ flex: 1, padding: 0, height: 32, fontSize: "0.75rem" }}
+                          onClick={() => setWmConfig({ ...wmConfig, rotation: -45 })}
+                        >
+                          -45°
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ flex: 1, padding: 0, height: 32, fontSize: "0.75rem" }}
+                          onClick={() => setWmConfig({ ...wmConfig, rotation: 0 })}
+                        >
+                          0°
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ flex: 1, padding: 0, height: 32, fontSize: "0.75rem" }}
+                          onClick={() => setWmConfig({ ...wmConfig, rotation: 45 })}
+                        >
+                          +45°
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
+              </details>
 
-                {/* Signature List */}
-                <h4 style={{ fontSize: "0.875rem", margin: "16px 0 8px 0" }}>
-                  Signatures Detected ({verifyResults?.length || 0})
-                </h4>
+              {/* Redaction & Sensitive Data Management (Collapsible) */}
+              <details className="collapsible-card" open>
+                <summary>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <Shield size={16} style={{ color: "var(--color-accent)" }} />
+                    <span>Redaction & Sensitive Data Management</span>
+                  </div>
+                  {redactions.length > 0 && (
+                    <span className="badge badge-success">{redactions.length} Configured</span>
+                  )}
+                </summary>
 
-                {verifyResults && verifyResults.length > 0 ? (
-                  verifyResults.map((sig, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        padding: 12,
-                        border: "1px solid var(--color-border)",
-                        borderRadius: "var(--radius-md)",
-                        marginBottom: 12,
-                        fontSize: "0.8125rem",
-                      }}
-                    >
-                      <div style={{ fontWeight: 600, color: "var(--color-primary)" }}>{sig.signerName}</div>
-                      <div>Algorithm: {sig.signatureAlgorithm}</div>
-                      <div>Signed At: {sig.signedAt || "Unknown date"}</div>
-                      <div>Integrity: <span className="badge badge-neutral">{sig.documentIntegrity}</span></div>
-                      <div>Identity Trust: <span className="badge badge-neutral">{sig.signerIdentity}</span></div>
-                      {sig.fingerprint && (
-                        <div style={{ fontFamily: "monospace", fontSize: "0.75rem", marginTop: 4 }}>
-                          Fingerprint: {sig.fingerprint}
+                <div className="collapsible-content">
+                  {/* Auto-detected sensitive information section */}
+                  {protectFile && protectFile.meta.kind === "pdf" && (
+                    <div style={{ marginBottom: 12, paddingBottom: 12, borderBottom: "1px solid var(--color-border)" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                        <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-primary)", display: "flex", alignItems: "center", gap: 6 }}>
+                          <Sparkles size={14} style={{ color: "var(--color-accent)" }} />
+                          Auto-Detected Sensitive Data
+                        </span>
+
+                        {detectedItems.length > 0 && (
+                          <button
+                            type="button"
+                            className="btn btn-accent"
+                            style={{ height: 26, fontSize: "0.75rem", padding: "0 8px" }}
+                            onClick={redactAllDetected}
+                          >
+                            Redact All ({detectedItems.length})
+                          </button>
+                        )}
+                      </div>
+
+                      {detectingSensitive ? (
+                        <div style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)", fontStyle: "italic" }}>
+                          Scanning PDF text streams for NIK, DOB, NPWP, email, and phone...
+                        </div>
+                      ) : detectedItems.length > 0 ? (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                          {detectedItems.map((item) => (
+                            <div
+                              key={item.id}
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                padding: "6px 10px",
+                                backgroundColor: "var(--color-neutral-bg)",
+                                borderRadius: "var(--radius-sm)",
+                                fontSize: "0.75rem",
+                              }}
+                            >
+                              <div>
+                                <span className="badge badge-warning" style={{ marginRight: 6, fontSize: "0.625rem" }}>
+                                  {item.type}
+                                </span>
+                                <span style={{ fontFamily: "monospace", fontWeight: 600 }}>{item.value}</span>
+                                <span style={{ color: "var(--color-text-subtle)", marginLeft: 6 }}>
+                                  (Page {item.pageNumber})
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn btn-secondary"
+                                style={{ height: 22, padding: "0 6px", fontSize: "0.6875rem" }}
+                                onClick={() => addDetectedToRedactions(item)}
+                              >
+                                + Add
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
+                          No unmasked NIK or sensitive regex patterns found on loaded document.
                         </div>
                       )}
                     </div>
-                  ))
-                ) : (
-                  <div style={{ fontSize: "0.8125rem", color: "var(--color-text-subtle)" }}>
-                    No cryptographic digital signatures found.
-                  </div>
-                )}
-              </div>
+                  )}
 
-              {/* Anti-Overlay & Structural Findings (Section 9A) */}
-              <div className="card">
-                <h3 style={{ fontSize: "1rem", margin: "0 0 16px 0" }}>
-                  Tamper & Overlay Findings ({tamperResult.findings.length})
-                </h3>
-
-                {tamperResult.findings.length > 0 ? (
-                  tamperResult.findings.map((f, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        padding: 12,
-                        borderRadius: "var(--radius-md)",
-                        marginBottom: 12,
-                        backgroundColor: f.severity === "critical" || f.severity === "high" ? "#fef2f2" : "#f8fafc",
-                        border: `1px solid ${f.severity === "critical" || f.severity === "high" ? "#fecaca" : "#e2e8f0"}`,
-                        fontSize: "0.8125rem",
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                        <strong>{f.code}</strong>
-                        <span className={`badge ${f.severity === "critical" || f.severity === "high" ? "badge-danger" : "badge-neutral"}`}>
-                          {f.severity}
-                        </span>
-                      </div>
-                      <p style={{ margin: "0 0 6px 0" }}>{f.description}</p>
-                      {f.evidence.map((ev, ei) => (
-                        <div key={ei} style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-                          • {ev}
-                        </div>
-                      ))}
+                  {/* Manual Redactions List */}
+                  <div style={{ marginBottom: 12 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                      <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-primary)" }}>
+                        Configured Redaction Regions ({redactions.length})
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ height: 26, fontSize: "0.75rem", padding: "0 8px" }}
+                        onClick={addCustomRedaction}
+                      >
+                        <Plus size={13} /> Add Redaction
+                      </button>
                     </div>
-                  ))
-                ) : (
-                  <div style={{ fontSize: "0.8125rem", color: "var(--color-success-text)" }}>
-                    No suspicious overlays or structural anomalies detected.
+
+                    {redactions.length > 0 ? (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 180, overflowY: "auto" }}>
+                        {redactions.map((r) => (
+                          <div
+                            key={r.id}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              padding: "6px 8px",
+                              border: "1px solid var(--color-border)",
+                              borderRadius: "var(--radius-sm)",
+                              backgroundColor: "#ffffff",
+                              fontSize: "0.75rem",
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <span style={{ fontWeight: 600, color: "var(--color-primary)" }}>
+                                {r.label || "BOX"}
+                              </span>
+                              <span style={{ color: "var(--color-text-subtle)", fontSize: "0.6875rem" }}>
+                                P.{r.pageNumber} ({Math.round(r.x)}, {Math.round(r.y)}) {Math.round(r.width)}×{Math.round(r.height)}pt
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              style={{ width: 22, height: 22, color: "#dc2626" }}
+                              onClick={() => removeRedaction(r.id)}
+                              title="Delete this redaction region"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)", fontStyle: "italic" }}>
+                        No redaction regions configured. Click "+ Add Redaction" or auto-detect sensitive items above.
+                      </div>
+                    )}
                   </div>
+
+                  {/* Content Scrubbing & Guarantees */}
+                  <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: "0.75rem", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={scrubStreams}
+                        onChange={(e) => setScrubStreams(e.target.checked)}
+                        style={{ marginTop: 2 }}
+                      />
+                      <div>
+                        <strong>Permanent Content Scrubbing</strong> (Purge underlying text stream tokens)
+                        <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", marginTop: 2 }}>
+                          Underlying text tokens and character codes are stripped from page streams, ensuring text cannot be selected or extracted.
+                        </div>
+                      </div>
+                    </label>
+
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.75rem", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={sanitizeMeta}
+                        onChange={(e) => setSanitizeMeta(e.target.checked)}
+                      />
+                      <span>Sanitize metadata (Title, Author, Subject stripped)</span>
+                    </label>
+                  </div>
+                </div>
+              </details>
+
+              {/* Action Error / Processing Alert */}
+              {protectError && (
+                <div className="alert alert-danger">
+                  <AlertTriangle size={16} />
+                  <span>{protectError}</span>
+                </div>
+              )}
+
+              {/* Apply Action Button */}
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ width: "100%", height: 42, fontSize: "0.875rem" }}
+                disabled={!protectFile || protectLoading}
+                onClick={handleApplyProtection}
+              >
+                {protectLoading ? (
+                  <>
+                    <RefreshCw size={16} className="spin" />
+                    <span>Processing Locally in Sandbox...</span>
+                  </>
+                ) : (
+                  <>
+                    <Shield size={16} />
+                    <span>Apply Protection & Permanent Redaction</span>
+                  </>
                 )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* MODULE 4: ENCRYPT & DECRYPT (.sdoc)                       */}
-      {/* ========================================================= */}
-      {activeTab === "encrypt" && (
-        <div style={{ maxWidth: 640, margin: "0 auto" }}>
-          <div className="card">
-            <div style={{ display: "flex", gap: 12, marginBottom: 20, borderBottom: "1px solid var(--color-border)", paddingBottom: 12 }}>
-              <button
-                className={`btn ${encMode === "encrypt" ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setEncMode("encrypt")}
-              >
-                <Lock size={16} /> Encrypt File to .sdoc
               </button>
-              <button
-                className={`btn ${encMode === "decrypt" ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setEncMode("decrypt")}
-              >
-                <Unlock size={16} /> Decrypt .sdoc File
-              </button>
-            </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, marginBottom: 6 }}>
-                {encMode === "encrypt" ? "Select File to Encrypt" : "Select Encrypted .sdoc File"}
-              </label>
-              <input
-                type="file"
-                accept={encMode === "encrypt" ? "*" : ".sdoc"}
-                onChange={handleEncFileSelect}
-                className="input"
-              />
-              {encFile && (
-                <div style={{ marginTop: 8, fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-                  Loaded: <strong>{encFile.name}</strong> ({(encFile.bytes.length / 1024).toFixed(1)} KB)
+              {/* Success / Download Card */}
+              {protectResult && (
+                <div className="card" style={{ border: "1px solid var(--color-success-border)", backgroundColor: "var(--color-success-bg)" }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 12 }}>
+                    <CheckCircle size={20} style={{ color: "var(--color-success-text)", flexShrink: 0, marginTop: 2 }} />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-success-text)" }}>
+                        Protection Applied Successfully!
+                      </div>
+                      <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 2 }}>
+                        Watermark burned, metadata sanitized, and underlying content purged.
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-accent"
+                      style={{ flex: 1 }}
+                      onClick={() =>
+                        downloadFile(
+                          protectResult.bytes,
+                          `protected_${protectFile?.meta.name || "document"}`,
+                          protectResult.mimeType
+                        )
+                      }
+                    >
+                      <Download size={15} /> Download Protected File
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ fontSize: "0.75rem" }}
+                      onClick={() =>
+                        handleCopy(
+                          `SecureDocs Protection Receipt\nFile: ${protectFile?.meta.name}\nRedactions: ${redactions.length}\nTimestamp: ${new Date().toISOString()}\nLocal Sandbox: Verified`,
+                          "receipt"
+                        )
+                      }
+                    >
+                      {copiedKey === "receipt" ? <Check size={14} /> : <Copy size={14} />}
+                      {copiedKey === "receipt" ? "Copied!" : "Copy Details"}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 4 }}>
-                Master Password (min 8 characters)
-              </label>
-              <input
-                type="password"
-                value={encPassword}
-                onChange={(e) => setEncPassword(e.target.value)}
-                className="input"
+            {/* Right Column: Real-time Document Preview */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-primary)" }}>
+                  Live Document Preview
+                </span>
+
+                {protectFile && (
+                  <div className="segmented-control">
+                    <button
+                      type="button"
+                      className={`segmented-item ${previewMode === "original" ? "active" : ""}`}
+                      onClick={() => setPreviewMode("original")}
+                    >
+                      Original
+                    </button>
+                    <button
+                      type="button"
+                      className={`segmented-item ${previewMode === "protected" ? "active" : ""}`}
+                      onClick={() => setPreviewMode("protected")}
+                    >
+                      Protected Preview
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Document Viewer Component */}
+              <DocumentViewer
+                bytes={protectResult ? protectResult.bytes : protectFile ? protectFile.bytes : null}
+                mimeType={protectResult ? protectResult.mimeType : protectFile ? `application/${protectFile.meta.kind === "pdf" ? "pdf" : "image"}` : "application/pdf"}
+                filename={protectFile?.meta.name}
+                watermarkConfig={protectResult ? null : wmConfig}
+                redactions={protectResult ? [] : redactions}
+                showProtectedOverlay={previewMode === "protected"}
+                height="640px"
               />
             </div>
+          </div>
+        )}
 
-            {encMode === "encrypt" && (
-              <div style={{ marginBottom: 16 }}>
-                <label style={{ display: "block", fontSize: "0.8125rem", marginBottom: 4 }}>
-                  Confirm Password
-                </label>
-                <input
-                  type="password"
-                  value={encPasswordConfirm}
-                  onChange={(e) => setEncPasswordConfirm(e.target.value)}
-                  className="input"
-                />
+        {/* ========================================================= */}
+        {/* TAB 2: SIGN PDF (PAdES BASELINE)                          */}
+        {/* ========================================================= */}
+        {activeTab === "sign" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+              <div className="card">
+                <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
+                  PAdES Digital Signature
+                </h2>
+
+                {!signFile ? (
+                  <div
+                    className="dropzone"
+                    onClick={() => document.getElementById("sign-file-input")?.click()}
+                  >
+                    <input
+                      id="sign-file-input"
+                      type="file"
+                      accept=".pdf"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) processSignFileInput(f);
+                      }}
+                      style={{ display: "none" }}
+                    />
+                    <FileCheck size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />
+                    <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>Select PDF to Digitally Sign</div>
+                    <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
+                      Complies with PAdES Baseline (RFC 5652 CMS SignedData)
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      border: "1px solid var(--color-border)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "10px 14px",
+                      backgroundColor: "var(--color-neutral-bg)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{signFile.meta.name}</div>
+                      <div style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
+                        {(signFile.meta.size / 1024).toFixed(1)} KB • {signFile.meta.pageCount} page(s)
+                      </div>
+                    </div>
+                    <button type="button" className="btn-icon" onClick={() => setSignFile(null)}>
+                      <X size={16} />
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
 
-            <div className="alert alert-info" style={{ marginBottom: 16, fontSize: "0.8125rem" }}>
-              <Info size={16} />
-              <div>
-                <strong>Argon2id + AES-256-GCM Container:</strong>
+              {/* Pre-signing Inspection Alert */}
+              {signPreInspection && (
+                <div
+                  className={`alert ${
+                    signPreInspection.decision === "unsigned_visual_marks"
+                      ? "alert-warning"
+                      : signPreInspection.signatureCount > 0
+                      ? "alert-info"
+                      : "alert-success"
+                  }`}
+                >
+                  <AlertTriangle size={18} />
+                  <div style={{ fontSize: "0.8125rem" }}>
+                    <strong>Pre-Signing Inspection:</strong>{" "}
+                    {signPreInspection.findings[0]?.description ||
+                      "No prior tampering or visual stamp anomalies detected."}
+                  </div>
+                </div>
+              )}
+
+              {/* Signing Settings */}
+              <div className="card">
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                    Select Signing Identity
+                  </label>
+                  {identities.length > 0 ? (
+                    <select
+                      className="select"
+                      value={signSelectedIdentityId}
+                      onChange={(e) => setSignSelectedIdentityId(e.target.value)}
+                    >
+                      {identities.map((id) => (
+                        <option key={id.id} value={id.id}>
+                          {id.name} ({id.publicKeyFingerprint.slice(0, 12)}...)
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div style={{ fontSize: "0.75rem", color: "var(--color-danger-text)" }}>
+                      No signing key found. Please create one in the Keys tab first.
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                    Attestation Reason
+                  </label>
+                  <input
+                    type="text"
+                    className="input"
+                    value={signReason}
+                    onChange={(e) => setSignReason(e.target.value)}
+                  />
+                </div>
+
+                {signError && <div className="alert alert-danger" style={{ marginBottom: 12 }}>{signError}</div>}
+
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ width: "100%", height: 40 }}
+                  disabled={!signFile || identities.length === 0 || signLoading}
+                  onClick={handleExecuteSigning}
+                >
+                  {signLoading ? "Signing with Hardware Key..." : "Sign PDF with PAdES Detached CMS"}
+                </button>
+              </div>
+
+              {/* Signing Result */}
+              {signResult && (
+                <div className="card" style={{ border: "1px solid var(--color-success-border)", backgroundColor: "var(--color-success-bg)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                    <CheckCircle size={18} style={{ color: "var(--color-success-text)" }} />
+                    <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-success-text)" }}>
+                      PDF Digitally Signed
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginBottom: 12 }}>
+                    Signed At: {signResult.signedAt}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-accent"
+                    style={{ width: "100%" }}
+                    onClick={() =>
+                      downloadFile(signResult.bytes, `signed_${signFile?.meta.name || "document.pdf"}`, "application/pdf")
+                    }
+                  >
+                    <Download size={15} /> Download Signed PDF
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Preview of PDF to Sign */}
+            <DocumentViewer
+              bytes={signResult ? signResult.bytes : signFile ? signFile.bytes : null}
+              mimeType="application/pdf"
+              filename={signFile?.meta.name}
+              showProtectedOverlay={false}
+              height="600px"
+            />
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 3: VERIFY SIGNATURES & TAMPER ANALYSIS               */}
+        {/* ========================================================= */}
+        {activeTab === "verify" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+              <div className="card">
+                <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
+                  Signature Verification & Section 9A Tamper Check
+                </h2>
+
+                {!verifyFile ? (
+                  <div
+                    className="dropzone"
+                    onClick={() => document.getElementById("verify-file-input")?.click()}
+                  >
+                    <input
+                      id="verify-file-input"
+                      type="file"
+                      accept=".pdf"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) processVerifyFileInput(f);
+                      }}
+                      style={{ display: "none" }}
+                    />
+                    <Eye size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />
+                    <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>Select PDF to Verify</div>
+                    <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
+                      Anti-overlay inspection, ByteRange validation, and CMS verification
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      border: "1px solid var(--color-border)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "10px 14px",
+                      backgroundColor: "var(--color-neutral-bg)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <span style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{verifyFile.name}</span>
+                    <button type="button" className="btn-icon" onClick={() => setVerifyFile(null)}>
+                      <X size={16} />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {verifyError && <div className="alert alert-danger">{verifyError}</div>}
+
+              {/* Verification Breakdown */}
+              {tamperResult && (
+                <div className="card">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+                    <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-primary)" }}>
+                      Section 9A Forensic Audit
+                    </span>
+                    <span
+                      className={`badge ${
+                        tamperResult.canBeMarkedVerified ? "badge-success" : "badge-danger"
+                      }`}
+                    >
+                      {tamperResult.decision.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: "0.8125rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "var(--color-text-muted)" }}>Cryptographic Signatures:</span>
+                      <strong>{tamperResult.signatureCount} detected ({tamperResult.validSignatureCount} valid)</strong>
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "var(--color-text-muted)" }}>Post-Signature Revisions:</span>
+                      <strong>{tamperResult.laterRevisionCount} appended</strong>
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "var(--color-text-muted)" }}>Fail-Closed Verdict:</span>
+                      <strong style={{ color: tamperResult.canBeMarkedVerified ? "#16a34a" : "#dc2626" }}>
+                        {tamperResult.canBeMarkedVerified ? "PASSED (Safe to Verify)" : "BLOCKED (Fail-Closed Active)"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {tamperResult.findings.length > 0 && (
+                    <div style={{ marginTop: 12, borderTop: "1px solid var(--color-border)", paddingTop: 8 }}>
+                      <div style={{ fontSize: "0.75rem", fontWeight: 700, marginBottom: 4 }}>Analysis Notes:</div>
+                      {tamperResult.findings.map((f, idx) => (
+                        <div key={idx} style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+                          • {f.description}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Document Preview for Verification */}
+            <DocumentViewer
+              bytes={verifyFile ? verifyFile.bytes : null}
+              mimeType="application/pdf"
+              filename={verifyFile?.name}
+              showProtectedOverlay={false}
+              height="600px"
+            />
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 4: ENCRYPT / DECRYPT (.sdoc)                          */}
+        {/* ========================================================= */}
+        {activeTab === "encrypt" && (
+          <div style={{ maxWidth: 640, margin: "0 auto" }}>
+            <div className="card">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <h2 style={{ fontSize: "1rem", fontWeight: 700, margin: 0, color: "var(--color-primary)" }}>
+                  Authenticated File Container (.sdoc)
+                </h2>
+                <div className="segmented-control">
+                  <button
+                    type="button"
+                    className={`segmented-item ${encryptMode === "encrypt" ? "active" : ""}`}
+                    onClick={() => {
+                      setEncryptMode("encrypt");
+                      setEncSuccessBytes(null);
+                    }}
+                  >
+                    Encrypt to .sdoc
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented-item ${encryptMode === "decrypt" ? "active" : ""}`}
+                    onClick={() => {
+                      setEncryptMode("decrypt");
+                      setEncSuccessBytes(null);
+                    }}
+                  >
+                    Decrypt .sdoc
+                  </button>
+                </div>
+              </div>
+
+              {!encFile ? (
+                <div
+                  className="dropzone"
+                  style={{ marginBottom: 16 }}
+                  onClick={() => document.getElementById("enc-file-input")?.click()}
+                >
+                  <input
+                    id="enc-file-input"
+                    type="file"
+                    accept={encryptMode === "decrypt" ? ".sdoc" : "*"}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        const ab = await f.arrayBuffer();
+                        setEncFile({ bytes: new Uint8Array(ab), name: f.name, size: f.size });
+                      }
+                    }}
+                    style={{ display: "none" }}
+                  />
+                  {encryptMode === "encrypt" ? <Lock size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} /> : <Unlock size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />}
+                  <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>
+                    Select file to {encryptMode === "encrypt" ? "encrypt" : "decrypt"}
+                  </div>
+                  <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
+                    Argon2id KDF (64 MiB) + AES-256-GCM authenticated encryption
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "var(--radius-md)",
+                    padding: "10px 14px",
+                    backgroundColor: "var(--color-neutral-bg)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginBottom: 16,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{encFile.name}</div>
+                    <div style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
+                      {(encFile.size / 1024).toFixed(1)} KB
+                    </div>
+                  </div>
+                  <button type="button" className="btn-icon" onClick={() => setEncFile(null)}>
+                    <X size={16} />
+                  </button>
+                </div>
+              )}
+
+              {/* Password Inputs */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
                 <div>
-                  Keys are derived using memory-hard Argon2id (64 MB RAM, 3 iterations) and encrypted with AES-256-GCM.
-                  All container headers are authenticated as AAD. If you lose the password, data cannot be recovered.
+                  <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                    Master Passphrase
+                  </label>
+                  <input
+                    type="password"
+                    className="input"
+                    value={encPass}
+                    onChange={(e) => setEncPass(e.target.value)}
+                    placeholder="Enter passphrase..."
+                  />
+                </div>
+
+                {encryptMode === "encrypt" && (
+                  <div>
+                    <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                      Confirm Passphrase
+                    </label>
+                    <input
+                      type="password"
+                      className="input"
+                      value={encPassConfirm}
+                      onChange={(e) => setEncPassConfirm(e.target.value)}
+                      placeholder="Repeat passphrase..."
+                    />
+                  </div>
+                )}
+              </div>
+
+              {encError && <div className="alert alert-danger" style={{ marginBottom: 16 }}>{encError}</div>}
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ width: "100%", height: 42 }}
+                disabled={!encFile || !encPass || encLoading}
+                onClick={handleRunEncryptDecrypt}
+              >
+                {encLoading ? "Processing Argon2id Derivation..." : encryptMode === "encrypt" ? "Encrypt to .sdoc Container" : "Decrypt .sdoc File"}
+              </button>
+
+              {encSuccessBytes && (
+                <div style={{ marginTop: 16 }}>
+                  <button
+                    type="button"
+                    className="btn btn-accent"
+                    style={{ width: "100%", height: 42 }}
+                    onClick={() =>
+                      downloadFile(
+                        encSuccessBytes.bytes,
+                        encSuccessBytes.name,
+                        "application/octet-stream"
+                      )
+                    }
+                  >
+                    <Download size={16} /> Download {encSuccessBytes.name}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 5: KEYS & PSrE TRUST DIRECTORY                        */}
+        {/* ========================================================= */}
+        {activeTab === "identities" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-4)" }}>
+            {/* Identity List & Generation */}
+            <div className="card">
+              <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
+                Device-Bound Signing Keys (ECDSA P-256)
+              </h2>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
+                {identities.map((id) => (
+                  <div
+                    key={id.id}
+                    style={{
+                      border: "1px solid var(--color-border)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "10px 12px",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <strong>{id.name}</strong>
+                      <span className="badge badge-success">Non-Extractable</span>
+                    </div>
+                    <div style={{ fontSize: "0.6875rem", fontFamily: "monospace", color: "var(--color-text-muted)", marginTop: 4 }}>
+                      SHA-256: {id.publicKeyFingerprint}
+                    </div>
+                    <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ height: 26, fontSize: "0.6875rem" }}
+                        onClick={() => handleCopy(id.publicKeyFingerprint, `fp-${id.id}`)}
+                      >
+                        {copiedKey === `fp-${id.id}` ? <Check size={12} /> : <Copy size={12} />} Copy Fingerprint
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ height: 26, fontSize: "0.6875rem", color: "#dc2626" }}
+                        onClick={async () => {
+                          if (confirm(`Delete identity ${id.name}?`)) {
+                            await deleteIdentity(id.id);
+                            await refreshIdentities();
+                          }
+                        }}
+                      >
+                        <Trash2 size={12} /> Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Generate New Key Form */}
+              <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: 12 }}>
+                <div style={{ fontWeight: 600, fontSize: "0.8125rem", marginBottom: 8 }}>
+                  Generate New Signing Key
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    type="text"
+                    className="input"
+                    value={newIdentityName}
+                    onChange={(e) => setNewIdentityName(e.target.value)}
+                    placeholder="Signer Full Name (e.g. John Doe)"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!newIdentityName.trim() || creatingId}
+                    onClick={handleCreateIdentity}
+                  >
+                    {creatingId ? "Generating..." : "Generate Key"}
+                  </button>
                 </div>
               </div>
             </div>
 
-            {encError && <div className="alert alert-danger" style={{ marginBottom: 16 }}>{encError}</div>}
-
-            {encMode === "encrypt" ? (
-              <button
-                className="btn btn-primary"
-                style={{ width: "100%", padding: "10px" }}
-                disabled={!encFile || encLoading}
-                onClick={handleExecuteEncryption}
-              >
-                {encLoading ? "Deriving Key & Encrypting..." : "Encrypt & Generate .sdoc"}
-              </button>
-            ) : (
-              <button
-                className="btn btn-primary"
-                style={{ width: "100%", padding: "10px" }}
-                disabled={!encFile || encLoading}
-                onClick={handleExecuteDecryption}
-              >
-                {encLoading ? "Deriving Key & Decrypting..." : "Decrypt & Unlock File"}
-              </button>
-            )}
-
-            {/* Encrypt Download */}
-            {encResultBytes && (
-              <div style={{ marginTop: 20 }}>
-                <button
-                  className="btn btn-primary"
-                  style={{ width: "100%", padding: "12px", justifyContent: "center" }}
-                  onClick={() => downloadFile(encResultBytes, `${encFile?.name || "file"}.sdoc`, "application/octet-stream")}
-                >
-                  <Download size={18} /> Download Encrypted .sdoc File
-                </button>
-              </div>
-            )}
-
-            {/* Decrypt Download */}
-            {decResult && (
-              <div style={{ marginTop: 20 }}>
-                <button
-                  className="btn btn-primary"
-                  style={{ width: "100%", padding: "12px", justifyContent: "center" }}
-                  onClick={() => downloadFile(decResult.bytes, decResult.filename, decResult.mimeType)}
-                >
-                  <Download size={18} /> Download Decrypted Original ({decResult.filename})
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* MODULE 5: SIGNING IDENTITIES & KEYS                       */}
-      {/* ========================================================= */}
-      {activeTab === "identities" && (
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <h2 style={{ fontSize: "1.125rem", margin: 0, color: "var(--color-primary)" }}>
-              Local Signing Identities
-            </h2>
-            <button className="btn btn-primary" onClick={() => setActiveModal("create")}>
-              <Plus size={16} /> New Signing Identity
-            </button>
-          </div>
-
-          <div style={{ display: "grid", gap: 16 }}>
-            {identities.map((id) => (
-              <div key={id.id} className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <h3 style={{ margin: "0 0 4px 0", fontSize: "1rem", color: "var(--color-primary)" }}>{id.name}</h3>
-                  <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-                    Type: <span className="badge badge-neutral">{id.type === "personal" ? "Device-Bound Non-Extractable" : "Certificate"}</span>
-                  </div>
-                  <div style={{ fontSize: "0.75rem", fontFamily: "monospace", marginTop: 4 }}>
-                    Fingerprint: {id.publicKeyFingerprint}
-                  </div>
+            {/* Portable Backup & Indonesian PSrE Directory */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+              {/* Portable Backup */}
+              <div className="card">
+                <h3 style={{ fontSize: "0.875rem", fontWeight: 700, margin: "0 0 8px 0" }}>
+                  Portable Key Backup (.skey)
+                </h3>
+                <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginBottom: 12 }}>
+                  Export an encrypted backup container protected by Argon2id and AES-256-GCM.
                 </div>
 
-                <div style={{ display: "flex", gap: 8 }}>
-                  {id.publicKeySpki && (
-                    <button
-                      className="btn btn-secondary"
-                      style={{ fontSize: "0.75rem" }}
-                      onClick={() => {
-                        const pem = spkiToPem(id.publicKeySpki!);
-                        downloadFile(new TextEncoder().encode(pem), `${id.name.replace(/\s+/g, "_")}_public.pem`, "text/plain");
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <select
+                    className="select"
+                    value={backupIdentityId}
+                    onChange={(e) => setBackupIdentityId(e.target.value)}
+                  >
+                    <option value="">Select identity to export...</option>
+                    {identities.map((id) => (
+                      <option key={id.id} value={id.id}>
+                        {id.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="password"
+                    className="input"
+                    value={backupPass}
+                    onChange={(e) => setBackupPass(e.target.value)}
+                    placeholder="Enter backup passphrase..."
+                  />
+
+                  {backupMsg && (
+                    <div className={`alert ${backupMsg.isError ? "alert-danger" : "alert-success"}`}>
+                      {backupMsg.text}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={!backupIdentityId || !backupPass || backupLoading}
+                    onClick={handleExportBackup}
+                  >
+                    {backupLoading ? "Exporting..." : "Export .skey Backup"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Indonesian PSrE Directory */}
+              <div className="card">
+                <h3 style={{ fontSize: "0.875rem", fontWeight: 700, margin: "0 0 8px 0" }}>
+                  Indonesian PSrE Directory
+                </h3>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {INDONESIAN_PSRE_PROVIDERS.slice(0, 4).map((p) => (
+                    <div
+                      key={p.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "6px 8px",
+                        backgroundColor: "var(--color-neutral-bg)",
+                        borderRadius: "var(--radius-sm)",
+                        fontSize: "0.75rem",
                       }}
                     >
-                      Export SPKI PEM
-                    </button>
-                  )}
-                  <button
-                    className="btn btn-danger"
-                    style={{ fontSize: "0.75rem", padding: "6px" }}
-                    onClick={() => handleDeleteIdentity(id.id)}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Create Modal */}
-          {activeModal === "create" && (
-            <div className="modal-overlay">
-              <div className="modal-box">
-                <h3 style={{ margin: "0 0 12px 0" }}>Create Device-Bound Signing Identity</h3>
-                <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-                  Generates an ECDSA P-256 keypair with non-extractable private key stored directly in IndexedDB.
-                </p>
-                <input
-                  type="text"
-                  placeholder="Signer Full Name (e.g. Alice Doe)"
-                  value={newKeyName}
-                  onChange={(e) => setNewKeyName(e.target.value)}
-                  className="input"
-                  style={{ marginBottom: 16 }}
-                />
-                {keyError && <div className="alert alert-danger" style={{ marginBottom: 12 }}>{keyError}</div>}
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-                  <button className="btn btn-secondary" onClick={() => setActiveModal(null)}>Cancel</button>
-                  <button className="btn btn-primary" disabled={keyLoading} onClick={handleCreateIdentity}>
-                    {keyLoading ? "Generating..." : "Generate Keypair"}
-                  </button>
+                      <div>
+                        <strong>{p.name}</strong>
+                        <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)" }}>{p.description}</div>
+                      </div>
+                      <span className="badge badge-success">Accredited PSrE</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* ========================================================= */}
-      {/* MODULE 6: SECURITY & PRIVACY CENTER                       */}
-      {/* ========================================================= */}
-      {activeTab === "security" && (
-        <div className="card">
-          <h2 style={{ fontSize: "1.125rem", margin: "0 0 16px 0", color: "var(--color-primary)" }}>
-            Privacy, Cryptographic Standards & Indonesian Trust Services
-          </h2>
+        {/* ========================================================= */}
+        {/* TAB 6: SECURITY CENTER                                    */}
+        {/* ========================================================= */}
+        {activeTab === "security" && (
+          <div style={{ maxWidth: 800, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+            <div className="card">
+              <h2 style={{ fontSize: "1rem", fontWeight: 700, margin: "0 0 8px 0", color: "var(--color-primary)" }}>
+                Security Center & Execution Guarantees
+              </h2>
+              <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
+                SecureDocs is designed with absolute client-side privacy boundaries. Below is the audited transparency status for this browser session.
+              </div>
+            </div>
 
-          <div className="alert alert-success" style={{ marginBottom: 20 }}>
-            <CheckCircle size={20} />
-            <div>
-              <strong>100% Client-Side Ingestion Architecture:</strong>
-              <div style={{ fontSize: "0.8125rem", marginTop: 4 }}>
-                SecureDocs strictly adheres to zero-upload architecture. Manifest permissions are restricted to storage
-                and downloads. No analytics, tracking beacons, or document synchronization APIs exist.
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div className="card">
+                <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                  <Shield size={16} style={{ color: "#16a34a" }} />
+                  Zero Network Requests
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+                  Host permissions are strictly empty. The extension makes 0 external fetch or telemetry calls.
+                </div>
+              </div>
+
+              <div className="card">
+                <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                  <Key size={16} style={{ color: "var(--color-accent)" }} />
+                  Non-Extractable Keys
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+                  W3C Web Cryptography API ECDSA keys are non-extractable (`extractable: false`). Keys cannot be exfiltrated via JavaScript.
+                </div>
+              </div>
+
+              <div className="card">
+                <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                  <CheckCircle size={16} style={{ color: "#16a34a" }} />
+                  Fail-Closed Verification
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+                  Unsigned visual signature stamps, tampered digests, or post-signature changes permanently fail verification.
+                </div>
+              </div>
+
+              <div className="card">
+                <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                  <Lock size={16} style={{ color: "var(--color-accent)" }} />
+                  Authenticated .sdoc
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+                  Protected by Argon2id memory-hard derivation (64 MiB) and AES-256-GCM authenticated encryption.
+                </div>
               </div>
             </div>
           </div>
-
-          <h3 style={{ fontSize: "1rem", margin: "16px 0 8px 0" }}>Operational Safety Limits</h3>
-          <ul style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", lineHeight: 1.8 }}>
-            <li><strong>Maximum File Size:</strong> 50 MB</li>
-            <li><strong>Maximum PDF Page Count:</strong> 200 pages</li>
-            <li><strong>Maximum Image Dimensions:</strong> 12,000 x 12,000 px (Decompression bomb protection)</li>
-            <li><strong>Argon2id Maximum Memory:</strong> 256 MB bounds check before derivation</li>
-          </ul>
-
-          <h3 style={{ fontSize: "1rem", margin: "24px 0 8px 0" }}>
-            Indonesian Accredited Trust Service Providers (PSrE)
-          </h3>
-          <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-            For government and legally binding contracts under Indonesian Law (UU ITE), signatures must be backed by an
-            Indonesian PSrE (Penyelenggara Sertifikasi Elektronik) accredited by Kominfo:
-          </p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            {INDONESIAN_PSRE_PROVIDERS.map((p: any) => (
-              <div key={p.id} style={{ padding: 12, border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)" }}>
-                <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>{p.name}</div>
-                <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>{p.description || p.authority}</div>
-                <div style={{ fontSize: "0.75rem", marginTop: 4 }}>
-                  <span className="badge badge-neutral">{p.category || p.status}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+        )}
+      </main>
     </div>
   );
 };

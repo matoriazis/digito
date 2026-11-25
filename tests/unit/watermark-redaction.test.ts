@@ -4,6 +4,8 @@ import {
   buildWatermarkString,
   protectPdfDocument,
 } from "../../src/features/identity-protection/identity-engine";
+import { detectSensitiveInformationFromPdf } from "../../src/features/identity-protection/text-detector";
+import { pdfjsLib } from "../../src/core/pdf/pdfjs-init";
 
 describe("Identity Protection Engine (Watermark & Redaction)", () => {
   it("formats watermark string with purpose, recipient, and date", () => {
@@ -89,5 +91,51 @@ describe("Identity Protection Engine (Watermark & Redaction)", () => {
     expect(result.appliedWatermark).toBe(true);
     const reloaded = await PDFDocument.load(result.outputBytes);
     expect(reloaded.getPageCount()).toBe(2);
+  });
+
+  it("auto-detects sensitive information (NIK, DOB) and purges underlying text stream content", async () => {
+    // 1. Create a PDF containing an Indonesian NIK
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([600, 400]);
+    page.drawText("NIK: 3171012345670001", { x: 50, y: 300, size: 12 });
+    page.drawText("Tgl Lahir: 15-08-1992", { x: 50, y: 250, size: 12 });
+    const originalBytes = await doc.save();
+
+    // 2. Run auto-detection
+    const detected = await detectSensitiveInformationFromPdf(originalBytes);
+    expect(detected.length).toBeGreaterThanOrEqual(1);
+    const nikItem = detected.find((d) => d.type === "NIK");
+    expect(nikItem).toBeDefined();
+    expect(nikItem?.value).toBe("3171012345670001");
+
+    // 3. Apply redaction with underlying content stream scrubbing
+    const result = await protectPdfDocument(originalBytes, {
+      redactions: [
+        {
+          id: "r-nik",
+          pageNumber: 1,
+          x: nikItem!.box.x,
+          y: nikItem!.box.y,
+          width: nikItem!.box.width,
+          height: nikItem!.box.height,
+          label: "NIK",
+          targetText: nikItem!.value,
+        },
+      ],
+      scrubUnderlyingContent: true,
+      sanitizeMetadata: true,
+    });
+
+    expect(result.redactionCount).toBe(1);
+    expect(result.scrubbedStreamCount).toBeGreaterThan(0);
+
+    // 4. Verify with PDF.js that the NIK is no longer in the text content
+    const reloadedPdf = await pdfjsLib.getDocument({ data: result.outputBytes }).promise;
+    const p1 = await reloadedPdf.getPage(1);
+    const textContent = await p1.getTextContent();
+    const extractedStrings = textContent.items.map((i: any) => i.str || "");
+    const fullExtractedText = extractedStrings.join(" ");
+
+    expect(fullExtractedText).not.toContain("3171012345670001");
   });
 });

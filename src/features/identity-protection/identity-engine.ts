@@ -1,4 +1,5 @@
 import { PDFDocument, rgb, degrees, StandardFonts } from "pdf-lib";
+import { inflate, deflate } from "pako";
 import { ProtectionOptions, ProtectionResult, RedactionBox, WatermarkConfig } from "./types";
 
 /**
@@ -28,7 +29,45 @@ function parseWatermarkColor(color: WatermarkConfig["color"]) {
 }
 
 /**
- * Applies watermarking and redactions to a PDF document.
+ * Converts a text string to ASCII hexadecimal representation (e.g. "NIK" -> "4E494B").
+ */
+function toHexAscii(str: string): string {
+  return Array.from(str)
+    .map((c) => c.charCodeAt(0).toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * Scrubs matching sensitive strings from a decompressed PDF content stream.
+ * Replaces both ASCII literal strings `(sensitive) Tj` and hex strings `<hex> Tj`
+ * with equivalent length spaces to preserve stream offsets while deleting the underlying data.
+ */
+function scrubSensitiveTextFromStream(streamStr: string, sensitiveStrings: string[]): string {
+  let modified = streamStr;
+
+  for (const s of sensitiveStrings) {
+    if (!s || s.trim().length === 0) continue;
+    const clean = s.trim();
+
+    // 1. Literal string replacement: replace occurrences of the text with blank spaces
+    const escapedLiteral = clean.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
+    const literalRegex = new RegExp(escapedLiteral, "g");
+    const blankSpaces = " ".repeat(clean.length);
+    modified = modified.replace(literalRegex, blankSpaces);
+
+    // 2. Hex encoded string replacement: replace occurrences of the hex bytes with ASCII space hex (0x20)
+    const hex = toHexAscii(clean);
+    const blankHex = "20".repeat(clean.length);
+    const hexRegex = new RegExp(hex, "gi");
+    modified = modified.replace(hexRegex, blankHex);
+  }
+
+  return modified;
+}
+
+/**
+ * Applies watermarking and redactions to a PDF document, ensuring underlying
+ * content is stripped from content streams and visual blackout geometry is burned in.
  */
 export async function protectPdfDocument(
   pdfBytes: Uint8Array,
@@ -38,6 +77,7 @@ export async function protectPdfDocument(
   const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const pages = pdfDoc.getPages();
   const guarantees: string[] = [];
+  let scrubbedStreamCount = 0;
 
   // 1. Sanitize Metadata
   if (options.sanitizeMetadata !== false) {
@@ -50,7 +90,75 @@ export async function protectPdfDocument(
     guarantees.push("Document metadata sanitized (Title, Author, Subject stripped)");
   }
 
-  // 2. Apply Redaction Boxes
+  // 2. Underlying Content Scrubbing (Purge text from PDF content streams)
+  if (options.scrubUnderlyingContent !== false && options.redactions && options.redactions.length > 0) {
+    // Collect all sensitive strings explicitly targeted or labeled
+    const targetStrings = options.redactions
+      .map((r) => r.targetText)
+      .filter((t): t is string => typeof t === "string" && t.length > 0);
+
+    for (let pageIdx = 0; pageIdx < pages.length; pageIdx++) {
+      const page = pages[pageIdx];
+      const pageNum = pageIdx + 1;
+      const pageRedactions = options.redactions.filter((r) => r.pageNumber === pageNum);
+      if (pageRedactions.length === 0) continue;
+
+      try {
+        const contents = page.node.Contents();
+        if (!contents) continue;
+
+        // Content streams can be a single reference or an array of references
+        const rawStreams = Array.isArray((contents as any).asArray?.())
+          ? (contents as any).asArray()
+          : [contents];
+
+        for (const sRef of rawStreams) {
+          const streamObj = pdfDoc.context.lookup(sRef) as any;
+          if (!streamObj) continue;
+
+          const streamBytes = typeof streamObj.getContents === "function"
+            ? streamObj.getContents()
+            : streamObj.contents;
+
+          if (!streamBytes || !(streamBytes instanceof Uint8Array)) continue;
+
+          let decompressed: Uint8Array;
+          let wasCompressed = false;
+
+          try {
+            decompressed = inflate(streamBytes);
+            wasCompressed = true;
+          } catch {
+            decompressed = streamBytes;
+          }
+
+          const streamText = new TextDecoder("latin1").decode(decompressed);
+          let modifiedText = streamText;
+
+          // Scrub any known target text strings
+          if (targetStrings.length > 0) {
+            modifiedText = scrubSensitiveTextFromStream(modifiedText, targetStrings);
+          }
+
+          if (modifiedText !== streamText) {
+            const encoded = new TextEncoder().encode(modifiedText);
+            streamObj.contents = wasCompressed ? deflate(encoded) : encoded;
+            scrubbedStreamCount++;
+          }
+        }
+      } catch (err) {
+        console.warn(`Content stream scrubbing on page ${pageNum} encountered warning:`, err);
+      }
+    }
+
+    if (scrubbedStreamCount > 0) {
+      guarantees.push(
+        `Underlying content scrubbed: ${scrubbedStreamCount} text stream(s) sanitized of target tokens.`
+      );
+    }
+  }
+
+  // 3. Apply Redaction Boxes (Burning solid opaque geometry)
   let redactionCount = 0;
   if (options.redactions && options.redactions.length > 0) {
     for (const redaction of options.redactions) {
@@ -70,7 +178,7 @@ export async function protectPdfDocument(
         // Optional label in small white text
         if (redaction.label) {
           const labelText = `[REDACTED: ${redaction.label}]`;
-          const labelSize = Math.min(10, Math.max(6, redaction.height * 0.4));
+          const labelSize = Math.min(9, Math.max(6, redaction.height * 0.4));
           if (redaction.width > 60 && redaction.height > 12) {
             page.drawText(labelText, {
               x: redaction.x + 4,
@@ -89,49 +197,60 @@ export async function protectPdfDocument(
     );
   }
 
-  // 3. Apply Watermarking
+  // 4. Apply Watermarking
   let appliedWatermark = false;
   if (options.watermark && options.watermark.text) {
     const wmText = buildWatermarkString(options.watermark);
     const color = parseWatermarkColor(options.watermark.color);
     const opacity = Math.min(1.0, Math.max(0.05, options.watermark.opacity || 0.3));
-    const fontSize = options.watermark.fontSize || 24;
+    const fontSize = options.watermark.fontSize || 22;
+    const style = options.watermark.style || (options.watermark.isRepeated ? "repeated" : options.watermark.isDiagonal ? "diagonal" : "centered");
+    const rotationDeg = typeof options.watermark.rotation === "number"
+      ? options.watermark.rotation
+      : (style === "diagonal" ? 45 : style === "repeated" ? 35 : 0);
 
     for (const page of pages) {
       const { width, height } = page.getSize();
 
-      if (options.watermark.isRepeated) {
+      if (style === "repeated") {
         // Grid repeated watermark
-        const stepX = 260;
-        const stepY = 160;
-        for (let x = 30; x < width; x += stepX) {
-          for (let y = 30; y < height; y += stepY) {
+        const stepX = Math.max(180, fontSize * 12);
+        const stepY = Math.max(120, fontSize * 6);
+        for (let x = 20; x < width + stepX; x += stepX) {
+          for (let y = 20; y < height + stepY; y += stepY) {
             page.drawText(wmText, {
               x,
               y,
-              size: fontSize * 0.7,
+              size: fontSize * 0.65,
               font,
               color,
               opacity,
-              rotate: degrees(options.watermark.isDiagonal ? 35 : 0),
+              rotate: degrees(rotationDeg),
             });
           }
         }
       } else {
-        // Single central watermark
+        // Centered or position-based watermark
         const textWidth = font.widthOfTextAtSize(wmText, fontSize);
         const textHeight = font.heightAtSize(fontSize);
-        const centerX = (width - textWidth) / 2;
-        const centerY = (height - textHeight) / 2;
+
+        let posX = (width - textWidth) / 2;
+        let posY = (height - textHeight) / 2;
+
+        if (options.watermark.position === "top") {
+          posY = height - textHeight - 40;
+        } else if (options.watermark.position === "bottom") {
+          posY = 40;
+        }
 
         page.drawText(wmText, {
-          x: Math.max(20, centerX),
-          y: Math.max(20, centerY),
+          x: Math.max(20, posX),
+          y: Math.max(20, posY),
           size: fontSize,
           font,
           color,
           opacity,
-          rotate: degrees(options.watermark.isDiagonal ? 45 : 0),
+          rotate: degrees(rotationDeg),
         });
       }
     }
@@ -145,6 +264,7 @@ export async function protectPdfDocument(
     mimeType: "application/pdf",
     appliedWatermark,
     redactionCount,
+    scrubbedStreamCount,
     guarantees,
   };
 }
@@ -207,11 +327,23 @@ export async function protectImageDocument(
     const wmText = buildWatermarkString(options.watermark);
     ctx.save();
     ctx.globalAlpha = options.watermark.opacity || 0.35;
-    ctx.fillStyle = options.watermark.color === "red" ? "#dc2626" : "#475569";
-    const fontSize = options.watermark.fontSize || Math.max(24, Math.floor(width / 30));
+    ctx.fillStyle = options.watermark.color === "red"
+      ? "#dc2626"
+      : options.watermark.color === "blue"
+      ? "#2563eb"
+      : options.watermark.color === "black"
+      ? "#000000"
+      : "#475569";
+
+    const fontSize = options.watermark.fontSize || Math.max(20, Math.floor(width / 32));
     ctx.font = `bold ${fontSize}px sans-serif`;
 
-    if (options.watermark.isRepeated) {
+    const style = options.watermark.style || (options.watermark.isRepeated ? "repeated" : "diagonal");
+    const angleRad = typeof options.watermark.rotation === "number"
+      ? (options.watermark.rotation * Math.PI) / 180
+      : (style === "diagonal" ? (-35 * Math.PI) / 180 : 0);
+
+    if (style === "repeated") {
       const stepX = fontSize * 12;
       const stepY = fontSize * 6;
       ctx.rotate((-25 * Math.PI) / 180);
@@ -222,9 +354,7 @@ export async function protectImageDocument(
       }
     } else {
       ctx.translate(width / 2, height / 2);
-      if (options.watermark.isDiagonal) {
-        ctx.rotate((-35 * Math.PI) / 180);
-      }
+      ctx.rotate(angleRad);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(wmText, 0, 0);
