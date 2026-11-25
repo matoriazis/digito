@@ -79,8 +79,8 @@ export const PopupApp: React.FC = () => {
       {/* Primary Action Button */}
       <button
         onClick={() => openStudio("protect")}
-        className="btn btn-primary"
-        style={{ width: "100%", height: 38, marginBottom: 8, justifyContent: "center" }}
+        className="btn btn-accent"
+        style={{ width: "100%", height: 40, borderRadius: 13, marginBottom: 10, justifyContent: "center" }}
       >
         <ExternalLink size={15} />
         {t("popup.openStudio")}
@@ -91,7 +91,7 @@ export const PopupApp: React.FC = () => {
         <button
           onClick={() => openStudio("protect")}
           className="btn btn-secondary"
-          style={{ height: 42, flexDirection: "column", gap: 2, padding: "4px 8px", fontSize: "0.6875rem" }}
+          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <ShieldAlert size={14} style={{ color: "var(--color-accent)" }} />
@@ -103,7 +103,7 @@ export const PopupApp: React.FC = () => {
         <button
           onClick={() => openStudio("sign")}
           className="btn btn-secondary"
-          style={{ height: 42, flexDirection: "column", gap: 2, padding: "4px 8px", fontSize: "0.6875rem" }}
+          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <FileCheck size={14} style={{ color: "var(--color-accent)" }} />
@@ -115,7 +115,7 @@ export const PopupApp: React.FC = () => {
         <button
           onClick={() => openStudio("verify")}
           className="btn btn-secondary"
-          style={{ height: 42, flexDirection: "column", gap: 2, padding: "4px 8px", fontSize: "0.6875rem" }}
+          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <Eye size={14} style={{ color: "var(--color-accent)" }} />
@@ -127,7 +127,7 @@ export const PopupApp: React.FC = () => {
         <button
           onClick={() => openStudio("encrypt")}
           className="btn btn-secondary"
-          style={{ height: 42, flexDirection: "column", gap: 2, padding: "4px 8px", fontSize: "0.6875rem" }}
+          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <Lock size={14} style={{ color: "var(--color-accent)" }} />
@@ -139,7 +139,7 @@ export const PopupApp: React.FC = () => {
         <button
           onClick={() => openStudio("compress")}
           className="btn btn-secondary"
-          style={{ height: 42, flexDirection: "column", gap: 2, padding: "4px 8px", fontSize: "0.6875rem" }}
+          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <Minimize2 size={14} style={{ color: "var(--color-accent)" }} />
@@ -151,7 +151,7 @@ export const PopupApp: React.FC = () => {
         <button
           onClick={() => openStudio("merge")}
           className="btn btn-secondary"
-          style={{ height: 42, flexDirection: "column", gap: 2, padding: "4px 8px", fontSize: "0.6875rem" }}
+          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
             <Layers size={14} style={{ color: "var(--color-accent)" }} />

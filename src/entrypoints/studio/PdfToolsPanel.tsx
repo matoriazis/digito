@@ -304,9 +304,10 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 8,
+          gap: 5,
           flexWrap: "wrap",
-          padding: 6,
+          padding: 5,
+          borderRadius: 16,
         }}
       >
         {(
@@ -321,12 +322,11 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
           <button
             key={item.id}
             type="button"
-            className={`btn ${subTab === item.id ? "btn-accent" : "btn-secondary"}`}
+            className={`nav-item ${subTab === item.id ? "active" : ""}`}
             style={{
-              height: 32,
-              padding: "0 12px",
+              padding: "7px 14px",
               fontSize: "0.75rem",
-              borderColor: subTab === item.id ? "var(--color-accent)" : "transparent",
+              borderRadius: 11,
             }}
             onClick={() => setSubTab(item.id)}
           >

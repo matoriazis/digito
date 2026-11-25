@@ -45,9 +45,9 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
       style={{
         position: "fixed",
         inset: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.42)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
+        backgroundColor: "rgba(15, 23, 42, 0.32)",
+        backdropFilter: "blur(16px) saturate(160%)",
+        WebkitBackdropFilter: "blur(16px) saturate(160%)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -59,16 +59,17 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
         onClick={(e) => e.stopPropagation()}
         style={{
           background: "var(--glass-surface-strong)",
-          backdropFilter: "var(--glass-blur)",
-          WebkitBackdropFilter: "var(--glass-blur)",
+          backdropFilter: "var(--glass-blur-heavy)",
+          WebkitBackdropFilter: "var(--glass-blur-heavy)",
           border: "1px solid var(--glass-border)",
-          borderRadius: "var(--radius-lg)",
+          borderRadius: "var(--radius-xl)",
           maxWidth: 740,
           width: "100%",
           maxHeight: "86vh",
           display: "flex",
           flexDirection: "column",
-          boxShadow: "0 24px 48px -12px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
+          boxShadow:
+            "0 32px 64px -16px rgba(15, 23, 42, 0.24), 0 0 0 0.5px rgba(15, 23, 42, 0.08), inset 0 1px 0.5px rgba(255, 255, 255, 0.95)",
           overflow: "hidden",
         }}
       >

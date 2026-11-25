@@ -172,7 +172,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
         className="glass-panel"
         style={{
           height,
-          border: "1.5px dashed rgba(37, 99, 235, 0.34)",
+          border: "1.5px dashed rgba(0, 113, 227, 0.3)",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",

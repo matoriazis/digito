@@ -573,7 +573,7 @@ export const StudioApp: React.FC = () => {
         </div>
 
         {/* Center / Right Badges and Status */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div
             style={{
               display: "flex",
@@ -582,13 +582,16 @@ export const StudioApp: React.FC = () => {
               fontSize: "0.75rem",
               fontWeight: 600,
               color: "var(--color-text-muted)",
-              backgroundColor: "var(--color-neutral-bg)",
-              border: "1px solid var(--color-border)",
-              padding: "4px 10px",
+              background: "rgba(255, 255, 255, 0.62)",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+              border: "1px solid rgba(255, 255, 255, 0.85)",
+              boxShadow: "0 1px 4px rgba(15, 23, 42, 0.05), inset 0 1px 0 #ffffff",
+              padding: "4px 11px",
               borderRadius: "9999px",
             }}
           >
-            <Shield size={12} />
+            <Shield size={12} style={{ color: "var(--color-accent)" }} />
             {t("badge.zeroUploads")}
           </div>
 
@@ -615,7 +618,7 @@ export const StudioApp: React.FC = () => {
           <button
             type="button"
             className="btn btn-secondary"
-            style={{ height: 28, padding: "0 10px", fontSize: "0.75rem", gap: 5 }}
+            style={{ height: 30, padding: "0 11px", fontSize: "0.75rem", gap: 5, borderRadius: 9999 }}
             onClick={() => setHowToOpen(true)}
             title={t("howto.btnTooltip")}
           >
@@ -625,8 +628,8 @@ export const StudioApp: React.FC = () => {
 
           <button
             type="button"
-            className={`btn ${activeTab === "security" ? "btn-primary" : "btn-secondary"}`}
-            style={{ height: 28, padding: "0 10px", fontSize: "0.75rem", gap: 5 }}
+            className={`btn ${activeTab === "security" ? "btn-accent" : "btn-secondary"}`}
+            style={{ height: 30, padding: "0 11px", fontSize: "0.75rem", gap: 5, borderRadius: 9999 }}
             onClick={() => switchTab("security")}
           >
             <Shield size={14} />
@@ -679,9 +682,13 @@ export const StudioApp: React.FC = () => {
             className={`nav-item ${activeTab === "pdftools" ? "active" : ""}`}
             style={{
               marginLeft: "auto",
-              borderRadius: 8,
-              border: activeTab === "pdftools" ? undefined : "1px solid var(--color-border)",
-              background: activeTab === "pdftools" ? undefined : "rgba(255, 255, 255, 0.55)",
+              borderRadius: 13,
+              border: activeTab === "pdftools" ? undefined : "1px solid rgba(255, 255, 255, 0.78)",
+              background: activeTab === "pdftools" ? undefined : "rgba(255, 255, 255, 0.58)",
+              boxShadow:
+                activeTab === "pdftools"
+                  ? undefined
+                  : "0 1px 4px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
             }}
             onClick={() => switchTab("pdftools")}
           >
