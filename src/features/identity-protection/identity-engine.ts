@@ -360,6 +360,73 @@ export async function protectImageDocument(
       ctx.fillText(wmText, 0, 0);
     }
     ctx.restore();
+
+    // Draw subtle transparent "Secured with Digito" stamp at bottom-right corner
+    ctx.save();
+    const badgeFontSize = Math.max(11, Math.min(26, Math.round(width * 0.022)));
+    const padX = Math.round(badgeFontSize * 0.75);
+    const padY = Math.round(badgeFontSize * 0.42);
+    const margin = Math.max(10, Math.round(width * 0.02));
+    const iconSize = Math.round(badgeFontSize * 0.95);
+    const gap = Math.round(badgeFontSize * 0.45);
+    const badgeLabel = "Secured with Digito";
+
+    ctx.font = `600 ${badgeFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    const textMetrics = ctx.measureText(badgeLabel);
+    const boxW = padX * 2 + iconSize + gap + textMetrics.width;
+    const boxH = padY * 2 + badgeFontSize;
+    const boxX = Math.max(margin, width - boxW - margin);
+    const boxY = Math.max(margin, height - boxH - margin);
+    const radius = Math.round(boxH / 2);
+
+    // Translucent dark-navy pill background
+    ctx.globalAlpha = 0.52;
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.moveTo(boxX + radius, boxY);
+    ctx.lineTo(boxX + boxW - radius, boxY);
+    ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + radius);
+    ctx.lineTo(boxX + boxW, boxY + boxH - radius);
+    ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - radius, boxY + boxH);
+    ctx.lineTo(boxX + radius, boxY + boxH);
+    ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - radius);
+    ctx.lineTo(boxX, boxY + radius);
+    ctx.quadraticCurveTo(boxX, boxY, boxX + radius, boxY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle crisp border
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = Math.max(1, Math.round(badgeFontSize * 0.07));
+    ctx.stroke();
+
+    // Mini padlock icon + label
+    ctx.globalAlpha = 0.78;
+    const lockX = boxX + padX;
+    const lockY = boxY + (boxH - iconSize) / 2;
+    const bodyW = iconSize * 0.76;
+    const bodyH = iconSize * 0.54;
+    const bodyX = lockX + (iconSize - bodyW) / 2;
+    const bodyY = lockY + iconSize * 0.42;
+
+    // Shackle
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = Math.max(1.4, iconSize * 0.14);
+    ctx.beginPath();
+    ctx.arc(lockX + iconSize / 2, bodyY, bodyW * 0.3, Math.PI, 0);
+    ctx.stroke();
+
+    // Lock body
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(bodyX, bodyY, bodyW, bodyH);
+
+    // Text
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(badgeLabel, lockX + iconSize + gap, boxY + boxH / 2 + 0.5);
+    ctx.restore();
+
     appliedWatermark = true;
   }
 

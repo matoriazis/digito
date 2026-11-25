@@ -9,6 +9,7 @@ import {
   EyeOff,
   FileText,
   ShieldAlert,
+  Lock,
 } from "lucide-react";
 import { pdfjsLib } from "../../core/pdf/pdfjs-init";
 import { RedactionBox, WatermarkConfig } from "../../features/identity-protection/types";
@@ -362,11 +363,39 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
               >
                 {/* 1. Watermark Overlay */}
                 {watermarkConfig && watermarkConfig.text && (
-                  <WatermarkOverlay
-                    config={watermarkConfig}
-                    width={pageSize.width * zoom}
-                    height={pageSize.height * zoom}
-                  />
+                  <>
+                    <WatermarkOverlay
+                      config={watermarkConfig}
+                      width={pageSize.width * zoom}
+                      height={pageSize.height * zoom}
+                    />
+                    {mimeType.startsWith("image/") && (
+                      <div
+                        style={{
+                          position: "absolute",
+                          right: 12,
+                          bottom: 12,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 5,
+                          padding: "4px 10px",
+                          borderRadius: 9999,
+                          backgroundColor: "rgba(15, 23, 42, 0.52)",
+                          border: "1px solid rgba(255, 255, 255, 0.35)",
+                          color: "rgba(255, 255, 255, 0.82)",
+                          fontSize: `${Math.max(10, Math.round(12 * zoom))}px`,
+                          fontWeight: 600,
+                          letterSpacing: "0.01em",
+                          userSelect: "none",
+                          pointerEvents: "none",
+                          zIndex: 3,
+                        }}
+                      >
+                        <Lock size={Math.max(10, Math.round(12 * zoom))} style={{ color: "#38bdf8" }} />
+                        <span>Secured with Digito</span>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {/* 2. Redaction Rectangles */}
