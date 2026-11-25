@@ -1131,11 +1131,31 @@ export const StudioApp: React.FC = () => {
 
               {/* Document Viewer Component */}
               <DocumentViewer
-                bytes={protectResult ? protectResult.bytes : protectFile ? protectFile.bytes : null}
-                mimeType={protectResult ? protectResult.mimeType : protectFile ? `application/${protectFile.meta.kind === "pdf" ? "pdf" : "image"}` : "application/pdf"}
+                bytes={
+                  previewMode === "original"
+                    ? protectFile?.bytes ?? null
+                    : protectResult
+                    ? protectResult.bytes
+                    : protectFile?.bytes ?? null
+                }
+                mimeType={
+                  previewMode === "original"
+                    ? protectFile
+                      ? protectFile.meta.kind === "pdf"
+                        ? "application/pdf"
+                        : `image/${protectFile.meta.kind}`
+                      : "application/pdf"
+                    : protectResult
+                    ? protectResult.mimeType
+                    : protectFile
+                    ? protectFile.meta.kind === "pdf"
+                      ? "application/pdf"
+                      : `image/${protectFile.meta.kind}`
+                    : "application/pdf"
+                }
                 filename={protectFile?.meta.name}
-                watermarkConfig={protectResult ? null : wmConfig}
-                redactions={protectResult ? [] : redactions}
+                watermarkConfig={protectResult && previewMode === "protected" ? null : wmConfig}
+                redactions={protectResult && previewMode === "protected" ? [] : redactions}
                 showProtectedOverlay={previewMode === "protected"}
                 height="640px"
               />

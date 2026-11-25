@@ -67,7 +67,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       setImageUrl(null);
       pdfjsLib
         .getDocument({
-          data: bytes,
+          data: bytes.slice(),
           useSystemFonts: true,
           isEvalSupported: false,
         })
