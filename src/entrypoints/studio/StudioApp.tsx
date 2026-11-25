@@ -1109,7 +1109,7 @@ export const StudioApp: React.FC = () => {
                       style={{ fontSize: "0.75rem" }}
                       onClick={() =>
                         handleCopy(
-                          `SecureDocs Protection Receipt\nFile: ${protectFile?.meta.name}\nRedactions: ${redactions.length}\nTimestamp: ${new Date().toISOString()}\nLocal Sandbox: Verified`,
+                          `Digito Protection Receipt\nFile: ${protectFile?.meta.name}\nRedactions: ${redactions.length}\nTimestamp: ${new Date().toISOString()}\nLocal Sandbox: Verified`,
                           "receipt"
                         )
                       }

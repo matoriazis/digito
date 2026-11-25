@@ -85,8 +85,8 @@ export async function protectPdfDocument(
     pdfDoc.setAuthor("");
     pdfDoc.setSubject("");
     pdfDoc.setKeywords([]);
-    pdfDoc.setProducer("SecureDocs (Sanitized)");
-    pdfDoc.setCreator("SecureDocs");
+    pdfDoc.setProducer("Digito (Sanitized)");
+    pdfDoc.setCreator("Digito");
     guarantees.push("Document metadata sanitized (Title, Author, Subject stripped)");
   }
 

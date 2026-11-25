@@ -58,7 +58,7 @@ export const PopupApp: React.FC = () => {
           </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.2, color: "var(--color-primary)" }}>
-              SecureDocs
+              Digito
             </div>
             <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", fontWeight: 500 }}>
               {t("app.popupSubtitle")}

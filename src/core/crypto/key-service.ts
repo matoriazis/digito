@@ -64,7 +64,7 @@ export async function createPersonalIdentity(name: string): Promise<StoredIdenti
   // Note: For self-signed personal identity, we generate the certificate
   const cert = await x509.X509CertificateGenerator.createSelfSigned({
     serialNumber: Date.now().toString(16),
-    name: `CN=${name.trim()} (SecureDocs Self-Managed)`,
+    name: `CN=${name.trim()} (Digito Self-Managed)`,
     notBefore: new Date(Date.now() - 3600000), // 1 hour ago
     notAfter: new Date(Date.now() + 365 * 24 * 3600000), // 1 year
     signingAlgorithm: { name: "ECDSA", hash: "SHA-256" },

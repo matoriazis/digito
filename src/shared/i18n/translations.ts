@@ -3,9 +3,9 @@ export type Locale = "en" | "id";
 export const translations = {
   en: {
     // Common & Header
-    "app.title": "SecureDocs Studio",
-    "app.subtitle": "Local Security Workspace",
-    "app.popupSubtitle": "Client-Side Document Workspace",
+    "app.title": "Digito",
+    "app.subtitle": "A Secure Document Tools",
+    "app.popupSubtitle": "A Secure Document Tools",
     "badge.localSandbox": "Local Client-Side Sandbox",
     "badge.zeroUploads": "0 Cloud Uploads",
     "badge.active": "Active",
@@ -159,7 +159,7 @@ export const translations = {
 
     // Security Tab
     "security.title": "Security Center & Execution Guarantees",
-    "security.desc": "SecureDocs is designed with absolute client-side privacy boundaries. Below is the audited transparency status for this browser session.",
+    "security.desc": "Digito is designed with absolute client-side privacy boundaries. Below is the audited transparency status for this browser session.",
     "security.zeroNetTitle": "Zero Network Requests",
     "security.zeroNetDesc": "Host permissions are strictly empty. The extension makes 0 external fetch or telemetry calls.",
     "security.keysTitle": "Non-Extractable Keys",
@@ -185,21 +185,21 @@ export const translations = {
     "viewer.zoomReset": "Fit to 100%",
 
     // Options Page
-    "options.title": "SecureDocs Key & Trust Management",
+    "options.title": "Digito Key & Trust Management",
     "options.subtitle": "Manage device-bound non-extractable signing identities, X.509 certificates, and Indonesian PSrE trust anchors.",
 
     // How To (?) Guide
     "howto.btnLabel": "How To",
-    "howto.btnTooltip": "How to use SecureDocs & Benefits",
-    "howto.modalTitle": "How To Use SecureDocs",
+    "howto.btnTooltip": "How to use Digito & Benefits",
+    "howto.modalTitle": "How To Use Digito",
     "howto.modalSubtitle": "Privacy-first local workspace for identity documents, PAdES signing, and encryption",
-    "howto.whatIsTitle": "What is SecureDocs?",
-    "howto.whatIsDesc": "SecureDocs is a 100% client-side Chrome extension built to protect sensitive identity documents (such as KTP, NPWP, passports, and contracts) without ever uploading them to a cloud server. Everything runs locally inside your browser sandbox.",
-    "howto.benefitsTitle": "Why Use SecureDocs? (Key Benefits)",
+    "howto.whatIsTitle": "What is Digito?",
+    "howto.whatIsDesc": "Digito is a 100% client-side Chrome extension built to protect sensitive identity documents (such as KTP, NPWP, passports, and contracts) without ever uploading them to a cloud server. Everything runs locally inside your browser sandbox.",
+    "howto.benefitsTitle": "Why Use Digito? (Key Benefits)",
     "howto.benefit1Title": "Zero Cloud Upload & Privacy",
     "howto.benefit1Desc": "Your documents, passwords, and private keys never leave your device. The extension has zero network host permissions and zero telemetry.",
     "howto.benefit2Title": "True Content Scrubbing",
-    "howto.benefit2Desc": "Unlike basic black-box overlays, SecureDocs scrubs sensitive text tokens from PDF streams and strips hidden metadata (Author, Title, Subject).",
+    "howto.benefit2Desc": "Unlike basic black-box overlays, Digito scrubs sensitive text tokens from PDF streams and strips hidden metadata (Author, Title, Subject).",
     "howto.benefit3Title": "Real PAdES Digital Signing",
     "howto.benefit3Desc": "Signs PDFs using RFC 5652 CMS SignedData and non-extractable Web Crypto ECDSA P-256 keys locked to your device.",
     "howto.benefit4Title": "Anti-Overlay Tamper Detection",
@@ -216,14 +216,14 @@ export const translations = {
     "howto.step5Title": "5. Encrypt Sensitive Files Locally (Encrypt Tab)",
     "howto.step5Desc": "Lock any file into an authenticated .sdoc container protected by Argon2id (64 MiB) + AES-256-GCM before sharing over email or chat. Recipients decrypt it locally using the same passphrase.",
     "howto.trustNoteTitle": "Important Trust & Legal Notice",
-    "howto.trustNoteDesc": "Self-managed keys generated inside SecureDocs prove document integrity and signer key continuity, but are not equivalent to a legally accredited Indonesian PSrE (e.g., Peruri, PrivyID, VIDA) qualified certificate unless an accredited certificate is used. Offline revocation checks are always shown transparently as unchecked.",
+    "howto.trustNoteDesc": "Self-managed keys generated inside Digito prove document integrity and signer key continuity, but are not equivalent to a legally accredited Indonesian PSrE (e.g., Peruri, PrivyID, VIDA) qualified certificate unless an accredited certificate is used. Offline revocation checks are always shown transparently as unchecked.",
     "howto.closeBtn": "Got it, close guide",
   },
   id: {
     // Common & Header
-    "app.title": "SecureDocs Studio",
-    "app.subtitle": "Ruang Kerja Keamanan Lokal",
-    "app.popupSubtitle": "Ruang Kerja Dokumen Lokal",
+    "app.title": "Digito",
+    "app.subtitle": "A Secure Document Tools",
+    "app.popupSubtitle": "A Secure Document Tools",
     "badge.localSandbox": "Sandbox Lokal Aktif",
     "badge.zeroUploads": "0 Unggahan Cloud",
     "badge.active": "Aktif",
@@ -377,7 +377,7 @@ export const translations = {
 
     // Security Tab
     "security.title": "Pusat Keamanan & Jaminan Eksekusi",
-    "security.desc": "SecureDocs dirancang dengan batas privasi sisi klien penuh. Berikut adalah status transparansi teraudit untuk sesi browser ini.",
+    "security.desc": "Digito dirancang dengan batas privasi sisi klien penuh. Berikut adalah status transparansi teraudit untuk sesi browser ini.",
     "security.zeroNetTitle": "Nol Permintaan Jaringan",
     "security.zeroNetDesc": "Izin host sepenuhnya kosong. Ekstensi melakukan 0 panggilan fetch atau telemetri eksternal.",
     "security.keysTitle": "Kunci Tidak Dapat Diekstrak",
@@ -403,21 +403,21 @@ export const translations = {
     "viewer.zoomReset": "Pas 100%",
 
     // Options Page
-    "options.title": "Manajemen Kunci & Kepercayaan SecureDocs",
+    "options.title": "Manajemen Kunci & Kepercayaan Digito",
     "options.subtitle": "Kelola identitas penandatanganan terikat perangkat, sertifikat X.509, dan jangkar kepercayaan PSrE Indonesia.",
 
     // How To (?) Guide
     "howto.btnLabel": "Panduan",
-    "howto.btnTooltip": "Cara menggunakan SecureDocs & Manfaatnya",
-    "howto.modalTitle": "Panduan Penggunaan SecureDocs",
+    "howto.btnTooltip": "Cara menggunakan Digito & Manfaatnya",
+    "howto.modalTitle": "Panduan Penggunaan Digito",
     "howto.modalSubtitle": "Ruang kerja lokal berfokus privasi untuk dokumen identitas, tanda tangan PAdES, dan enkripsi",
-    "howto.whatIsTitle": "Apa itu SecureDocs?",
-    "howto.whatIsDesc": "SecureDocs adalah ekstensi Chrome 100% sisi klien (lokal) yang dirancang untuk melindungi dokumen identitas sensitif (seperti KTP, NPWP, paspor, dan kontrak) tanpa pernah mengunggahnya ke server cloud. Seluruh proses berjalan langsung di dalam sandbox browser Anda.",
-    "howto.benefitsTitle": "Mengapa Menggunakan SecureDocs? (Manfaat Utama)",
+    "howto.whatIsTitle": "Apa itu Digito?",
+    "howto.whatIsDesc": "Digito adalah ekstensi Chrome 100% sisi klien (lokal) yang dirancang untuk melindungi dokumen identitas sensitif (seperti KTP, NPWP, paspor, dan kontrak) tanpa pernah mengunggahnya ke server cloud. Seluruh proses berjalan langsung di dalam sandbox browser Anda.",
+    "howto.benefitsTitle": "Mengapa Menggunakan Digito? (Manfaat Utama)",
     "howto.benefit1Title": "Nol Unggahan Cloud & Privasi Penuh",
     "howto.benefit1Desc": "Dokumen, kata sandi, dan kunci privat Anda tidak pernah keluar dari perangkat. Ekstensi memiliki nol izin jaringan eksternal dan nol telemetri.",
     "howto.benefit2Title": "Pembersihan Konten Permanen",
-    "howto.benefit2Desc": "Berbeda dari kotak hitam biasa, SecureDocs menghapus token teks sensitif dari stream PDF serta membersihkan metadata tersembunyi (Penulis, Judul, Subjek).",
+    "howto.benefit2Desc": "Berbeda dari kotak hitam biasa, Digito menghapus token teks sensitif dari stream PDF serta membersihkan metadata tersembunyi (Penulis, Judul, Subjek).",
     "howto.benefit3Title": "Tanda Tangan Digital PAdES Asli",
     "howto.benefit3Desc": "Menandatangani PDF menggunakan RFC 5652 CMS SignedData dan kunci Web Crypto ECDSA P-256 non-extractable yang terkunci di perangkat Anda.",
     "howto.benefit4Title": "Deteksi Manipulasi Anti-Overlay",
@@ -434,7 +434,7 @@ export const translations = {
     "howto.step5Title": "5. Enkripsi File Sensitif Secara Lokal (Tab Enkripsi)",
     "howto.step5Desc": "Kunci file apa pun ke dalam kontainer .sdoc terautentikasi dengan Argon2id (64 MiB) + AES-256-GCM sebelum dikirim lewat email atau chat. Penerima dapat mendekripsinya secara lokal dengan kata sandi yang sama.",
     "howto.trustNoteTitle": "Catatan Penting Kepercayaan & Hukum",
-    "howto.trustNoteDesc": "Kunci mandiri yang dibuat di dalam SecureDocs membuktikan integritas dokumen dan kesinambungan kunci penanda tangan, namun tidak setara dengan sertifikat elektronik tersertifikasi PSrE Indonesia (seperti Peruri, PrivyID, VIDA) kecuali menggunakan sertifikat berinduk. Pemeriksaan pencabutan offline selalu ditampilkan secara transparan sebagai belum diperiksa.",
+    "howto.trustNoteDesc": "Kunci mandiri yang dibuat di dalam Digito membuktikan integritas dokumen dan kesinambungan kunci penanda tangan, namun tidak setara dengan sertifikat elektronik tersertifikasi PSrE Indonesia (seperti Peruri, PrivyID, VIDA) kecuali menggunakan sertifikat berinduk. Pemeriksaan pencabutan offline selalu ditampilkan secara transparan sebagai belum diperiksa.",
     "howto.closeBtn": "Mengerti, tutup panduan",
   },
 } as const;
