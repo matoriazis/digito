@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="digito-bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172554" />
+      <stop offset="55%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#080e1e" />
+    </linearGradient>
+    <radialGradient id="digito-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(92 34) rotate(135) scale(64)">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="digito-accent" x1="72" y1="72" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <linearGradient id="digito-rim" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.08" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Square Badge -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#digito-bg)" />
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#digito-glow)" />
+  <rect x="5" y="5" width="118" height="118" rx="27" stroke="url(#digito-rim)" stroke-width="2" />
+
+  <!-- Geometric "D" Monogram (White) -->
+  <path
+    d="M34 30C34 27.7909 35.7909 26 38 26H62C83.5391 26 98 40.4609 98 62C98 83.5391 83.5391 98 62 98H38C35.7909 98 34 96.2091 34 94V30ZM50 41V83H61.5C74.2 83 82 74.6 82 62C82 49.4 74.2 41 61.5 41H50Z"
+    fill="#ffffff"
+  />
+
+  <!-- Verified Checkmark Seal Badge (Bottom-Right) -->
+  <circle cx="88" cy="88" r="21" fill="#0f172a" />
+  <circle cx="88" cy="88" r="16.5" fill="url(#digito-accent)" />
+  <path
+    d="M80.5 88.2L85.6 93.3L95.8 83"
+    stroke="#ffffff"
+    stroke-width="4.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

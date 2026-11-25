@@ -48,6 +48,7 @@ import { db, StoredIdentity } from "../../core/storage/db";
 import { downloadFile } from "../../shared/utils/download";
 import { DocumentViewer } from "../../shared/components/DocumentViewer";
 import { HowToModal } from "../../shared/components/HowToModal";
+import { DigitoLogo } from "../../shared/components/DigitoLogo";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 
 type StudioTab = "protect" | "sign" | "verify" | "encrypt" | "identities" | "security";
@@ -465,20 +466,7 @@ export const StudioApp: React.FC = () => {
       {/* Compact Header */}
       <header className="app-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: "var(--radius-sm)",
-              backgroundColor: "var(--color-primary)",
-              color: "#ffffff",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Shield size={18} />
-          </div>
+          <DigitoLogo size={34} />
           <div>
             <div style={{ fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.2, color: "var(--color-primary)" }}>
               {t("app.title")}

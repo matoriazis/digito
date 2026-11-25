@@ -30,6 +30,7 @@ import {
   INDONESIAN_PSRE_PROVIDERS,
 } from "../../core/crypto/certificates";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
+import { DigitoLogo } from "../../shared/components/DigitoLogo";
 
 export const OptionsApp: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
@@ -173,7 +174,7 @@ export const OptionsApp: React.FC = () => {
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 24 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Shield size={32} color="#1e3a8a" />
+          <DigitoLogo size={38} />
           <div>
             <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 700 }}>
               {t("options.title")}

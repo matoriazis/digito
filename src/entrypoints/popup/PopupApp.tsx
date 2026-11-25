@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Shield, FileCheck, Lock, Key, ExternalLink, ShieldAlert, Eye, Settings, HelpCircle } from "lucide-react";
 import { db } from "../../core/storage/db";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
+import { DigitoLogo } from "../../shared/components/DigitoLogo";
 
 export const PopupApp: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
@@ -42,20 +43,7 @@ export const PopupApp: React.FC = () => {
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: "var(--radius-sm)",
-              backgroundColor: "var(--color-primary)",
-              color: "#ffffff",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Shield size={18} />
-          </div>
+          <DigitoLogo size={34} />
           <div>
             <div style={{ fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.2, color: "var(--color-primary)" }}>
               Digito

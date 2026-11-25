@@ -13,6 +13,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { useI18n } from "../i18n/useI18n";
+import { DigitoLogo } from "./DigitoLogo";
 
 interface HowToModalProps {
   open: boolean;
@@ -78,20 +79,7 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: "var(--radius-sm)",
-                backgroundColor: "var(--color-primary)",
-                color: "#ffffff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <HelpCircle size={17} />
-            </div>
+            <DigitoLogo size={34} />
             <div>
               <h2
                 id="howto-modal-title"
