@@ -466,3 +466,16 @@ body {
 input[type="range"] {
   accent-color: var(--color-accent);
 }
+
+/* Brand backlink */
+.brand-backlink {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.brand-backlink:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}

@@ -246,7 +246,15 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
           }}
         >
           <span style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
-            Powered by <strong style={{ color: "var(--color-primary)" }}>Mattoworks</strong>
+            Powered by{" "}
+            <a
+              href="https://mattoworks.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="brand-backlink"
+            >
+              Mattoworks
+            </a>
           </span>
           <button type="button" className="btn btn-primary" onClick={onClose}>
             {t("howto.closeBtn")}

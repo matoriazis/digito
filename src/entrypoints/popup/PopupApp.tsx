@@ -207,7 +207,15 @@ export const PopupApp: React.FC = () => {
           letterSpacing: "0.01em",
         }}
       >
-        Powered by <strong style={{ color: "var(--color-primary)" }}>Mattoworks</strong>
+        Powered by{" "}
+        <a
+          href="https://mattoworks.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="brand-backlink"
+        >
+          Mattoworks
+        </a>
       </div>
     </div>
   );

@@ -2273,7 +2273,15 @@ export const StudioApp: React.FC = () => {
           WebkitBackdropFilter: "blur(12px)",
         }}
       >
-        Digito — A Secure Document Tools • Powered by <strong style={{ color: "var(--color-primary)" }}>Mattoworks</strong>
+        Digito — A Secure Document Tools • Powered by{" "}
+        <a
+          href="https://mattoworks.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="brand-backlink"
+        >
+          Mattoworks
+        </a>
       </footer>
 
       <HowToModal open={howToOpen} onClose={() => setHowToOpen(false)} />
