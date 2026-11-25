@@ -1821,16 +1821,9 @@ export const StudioApp: React.FC = () => {
 
                       {verifyImgPassResult && (
                         verifyImgPassResult.verified ? (
-                          <div className="alert alert-success" style={{ flexDirection: "column", gap: 4 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
-                              <CheckCircle size={15} />
-                              {t("verify.imgPassSuccess")}
-                            </div>
-                            {verifyImgPassResult.secureText && (
-                              <div style={{ fontSize: "0.75rem" }}>
-                                <strong>{t("verify.imgSecureTextLabel")}</strong> {verifyImgPassResult.secureText}
-                              </div>
-                            )}
+                          <div className="alert alert-success">
+                            <CheckCircle size={15} />
+                            <strong>{t("verify.imgPassSuccess")}</strong>
                           </div>
                         ) : (
                           <div className="alert alert-danger">
