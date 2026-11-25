@@ -38,6 +38,13 @@ import { analyzePdfTampering } from "../../core/pades/tamper-analyzer";
 import { SignatureVerificationResult, TamperAnalysisResult } from "../../core/pades/types";
 import { encryptFileToSdoc, decryptSdocFile } from "../../core/crypto/sdoc";
 import {
+  signImageDocument,
+  verifySignedImage,
+  verifyImageSecurePassword,
+  ImageVerificationResult,
+  SecurePasswordVerifyResult,
+} from "../../core/crypto/image-signing";
+import {
   createPersonalIdentity,
   listIdentities,
   deleteIdentity,
@@ -270,23 +277,37 @@ export const StudioApp: React.FC = () => {
   const [signResult, setSignResult] = useState<{ bytes: Uint8Array; signedAt: string } | null>(null);
   const [signError, setSignError] = useState<string | null>(null);
 
+  const [signStyle, setSignStyle] = useState<"default" | "custom">("default");
+  const [signCustomImg, setSignCustomImg] = useState<{
+    bytes: Uint8Array;
+    kind: "png" | "jpeg" | "webp";
+    name: string;
+    previewUrl: string;
+  } | null>(null);
+  const [signImgTextMeta, setSignImgTextMeta] = useState("");
+  const [signImgSecureText, setSignImgSecureText] = useState("");
+  const [signImgSecurePass, setSignImgSecurePass] = useState("");
+
   const processSignFileInput = async (file: File) => {
     setSignLoading(true);
     setSignError(null);
     setSignResult(null);
+    setSignPreInspection(null);
 
     try {
       const ab = await file.arrayBuffer();
       const bytes = new Uint8Array(ab);
       const meta = await validateDocument(bytes, file.name);
-      if (meta.kind !== "pdf") {
-        throw new Error("Digital signing requires a PDF document.");
+      if (!["pdf", "png", "jpeg", "webp"].includes(meta.kind)) {
+        throw new Error("Digital signing supports PDF, PNG, JPG, and WebP files.");
       }
       setSignFile({ bytes, meta });
 
-      // Pre-signing structural inspection
-      const preCheck = await analyzePdfTampering(bytes);
-      setSignPreInspection(preCheck);
+      // Pre-signing structural inspection for PDFs
+      if (meta.kind === "pdf") {
+        const preCheck = await analyzePdfTampering(bytes);
+        setSignPreInspection(preCheck);
+      }
     } catch (err) {
       setSignError(err instanceof Error ? err.message : String(err));
       setSignFile(null);
@@ -295,14 +316,6 @@ export const StudioApp: React.FC = () => {
       setSignLoading(false);
     }
   };
-
-  const [signStyle, setSignStyle] = useState<"default" | "custom">("default");
-  const [signCustomImg, setSignCustomImg] = useState<{
-    bytes: Uint8Array;
-    kind: "png" | "jpeg" | "webp";
-    name: string;
-    previewUrl: string;
-  } | null>(null);
 
   const handleSignCustomImgSelect = async (file: File) => {
     setSignError(null);
@@ -333,7 +346,7 @@ export const StudioApp: React.FC = () => {
       setSignError("Please select or generate a signing identity first.");
       return;
     }
-    if (signStyle === "custom" && !signCustomImg) {
+    if (signFile.meta.kind === "pdf" && signStyle === "custom" && !signCustomImg) {
       setSignError(t("sign.customImgMissing"));
       return;
     }
@@ -347,25 +360,37 @@ export const StudioApp: React.FC = () => {
         throw new Error("Certificate record not found for selected identity.");
       }
 
-      const res = await signPdfDocument(signFile.bytes, {
-        signerName: identity.name,
-        privateKey: identity.privateKey,
-        certificateDer: certRec.der,
-        reason: signReason,
-        visualSignature: {
-          pageNumber: 1,
-          x: 50,
-          y: 80,
-          width: signStyle === "custom" ? 275 : 220,
-          height: 68,
-          customImage:
-            signStyle === "custom" && signCustomImg
-              ? { bytes: signCustomImg.bytes, kind: signCustomImg.kind }
-              : undefined,
-        },
-      });
-
-      setSignResult({ bytes: res.signedBytes, signedAt: res.signedAt });
+      if (signFile.meta.kind === "pdf") {
+        const res = await signPdfDocument(signFile.bytes, {
+          signerName: identity.name,
+          privateKey: identity.privateKey,
+          certificateDer: certRec.der,
+          reason: signReason,
+          visualSignature: {
+            pageNumber: 1,
+            x: 50,
+            y: 80,
+            width: signStyle === "custom" ? 275 : 220,
+            height: 68,
+            customImage:
+              signStyle === "custom" && signCustomImg
+                ? { bytes: signCustomImg.bytes, kind: signCustomImg.kind }
+                : undefined,
+          },
+        });
+        setSignResult({ bytes: res.signedBytes, signedAt: res.signedAt });
+      } else {
+        const res = await signImageDocument(signFile.bytes, {
+          signerName: identity.name,
+          privateKey: identity.privateKey,
+          certificateDer: certRec.der,
+          reason: signReason,
+          textMetadata: signImgTextMeta.trim() || undefined,
+          secureText: signImgSecureText.trim() || undefined,
+          secureTextPassword: signImgSecurePass.trim() || undefined,
+        });
+        setSignResult({ bytes: res.signedBytes, signedAt: res.signedAt });
+      }
     } catch (err) {
       setSignError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -376,10 +401,14 @@ export const StudioApp: React.FC = () => {
   // ==========================================
   // TAB 3: VERIFY SIGNATURE & ANTI-OVERLAY
   // ==========================================
-  const [verifyFile, setVerifyFile] = useState<{ bytes: Uint8Array; name: string } | null>(null);
+  const [verifyFile, setVerifyFile] = useState<{ bytes: Uint8Array; name: string; kind: "pdf" | "png" | "jpeg" | "webp" } | null>(null);
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifyResults, setVerifyResults] = useState<SignatureVerificationResult[] | null>(null);
   const [tamperResult, setTamperResult] = useState<TamperAnalysisResult | null>(null);
+  const [imgVerifyResult, setImgVerifyResult] = useState<ImageVerificationResult | null>(null);
+  const [verifyImgPass, setVerifyImgPass] = useState("");
+  const [verifyImgPassLoading, setVerifyImgPassLoading] = useState(false);
+  const [verifyImgPassResult, setVerifyImgPassResult] = useState<SecurePasswordVerifyResult | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
 
   const processVerifyFileInput = async (file: File) => {
@@ -387,25 +416,45 @@ export const StudioApp: React.FC = () => {
     setVerifyError(null);
     setVerifyResults(null);
     setTamperResult(null);
+    setImgVerifyResult(null);
+    setVerifyImgPass("");
+    setVerifyImgPassResult(null);
 
     try {
       const ab = await file.arrayBuffer();
       const bytes = new Uint8Array(ab);
       const meta = await validateDocument(bytes, file.name);
-      if (meta.kind !== "pdf") {
-        throw new Error("Signature verification requires a PDF document.");
+      if (!["pdf", "png", "jpeg", "webp"].includes(meta.kind)) {
+        throw new Error("Verification supports PDF, PNG, JPG, and WebP files.");
       }
-      setVerifyFile({ bytes, name: file.name });
+      setVerifyFile({ bytes, name: file.name, kind: meta.kind as "pdf" | "png" | "jpeg" | "webp" });
 
-      const sigs = await verifyPdfSignatures(bytes);
-      const tamper = await analyzePdfTampering(bytes);
-      setVerifyResults(sigs);
-      setTamperResult(tamper);
+      if (meta.kind === "pdf") {
+        const sigs = await verifyPdfSignatures(bytes);
+        const tamper = await analyzePdfTampering(bytes);
+        setVerifyResults(sigs);
+        setTamperResult(tamper);
+      } else {
+        const imgRes = await verifySignedImage(bytes);
+        setImgVerifyResult(imgRes);
+      }
     } catch (err) {
       setVerifyError(err instanceof Error ? err.message : String(err));
       setVerifyFile(null);
     } finally {
       setVerifyLoading(false);
+    }
+  };
+
+  const handleVerifyImagePassword = async () => {
+    if (!verifyFile || verifyFile.kind === "pdf" || !verifyImgPass) return;
+    setVerifyImgPassLoading(true);
+    setVerifyImgPassResult(null);
+    try {
+      const res = await verifyImageSecurePassword(verifyFile.bytes, verifyImgPass);
+      setVerifyImgPassResult(res);
+    } finally {
+      setVerifyImgPassLoading(false);
     }
   };
 
@@ -1218,12 +1267,18 @@ export const StudioApp: React.FC = () => {
                 {!signFile ? (
                   <div
                     className="dropzone"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const f = e.dataTransfer.files?.[0];
+                      if (f) processSignFileInput(f);
+                    }}
                     onClick={() => document.getElementById("sign-file-input")?.click()}
                   >
                     <input
                       id="sign-file-input"
                       type="file"
-                      accept=".pdf"
+                      accept=".pdf,.png,.jpg,.jpeg,.webp"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         if (f) processSignFileInput(f);
@@ -1251,10 +1306,19 @@ export const StudioApp: React.FC = () => {
                     <div>
                       <div style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{signFile.meta.name}</div>
                       <div style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
-                        {(signFile.meta.size / 1024).toFixed(1)} KB • {t("protect.pages", { count: signFile.meta.pageCount || 1 })}
+                        {(signFile.meta.size / 1024).toFixed(1)} KB • {signFile.meta.kind.toUpperCase()}
+                        {signFile.meta.pageCount ? ` • ${t("protect.pages", { count: signFile.meta.pageCount })}` : ""}
                       </div>
                     </div>
-                    <button type="button" className="btn-icon" onClick={() => setSignFile(null)}>
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      onClick={() => {
+                        setSignFile(null);
+                        setSignResult(null);
+                        setSignPreInspection(null);
+                      }}
+                    >
                       <X size={16} />
                     </button>
                   </div>
@@ -1317,7 +1381,8 @@ export const StudioApp: React.FC = () => {
                   />
                 </div>
 
-                {/* Signature Appearance Mode: Default Digito vs Custom Image */}
+                {/* PDF Signature Appearance OR Image Metadata & Secure-Text Password */}
+                {(!signFile || signFile.meta.kind === "pdf") ? (
                 <div style={{ marginBottom: 16 }}>
                   <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 6 }}>
                     {t("sign.styleLabel")}
@@ -1411,6 +1476,46 @@ export const StudioApp: React.FC = () => {
                     )
                   )}
                 </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        {t("sign.imgMetaLabel")}
+                      </label>
+                      <input
+                        type="text"
+                        className="input"
+                        value={signImgTextMeta}
+                        onChange={(e) => setSignImgTextMeta(e.target.value)}
+                        placeholder={t("sign.imgMetaPlaceholder")}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        {t("sign.secureTextLabel")}
+                      </label>
+                      <input
+                        type="text"
+                        className="input"
+                        value={signImgSecureText}
+                        onChange={(e) => setSignImgSecureText(e.target.value)}
+                        placeholder={t("sign.secureTextPlaceholder")}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        {t("sign.securePassLabel")}
+                      </label>
+                      <input
+                        type="password"
+                        className="input"
+                        value={signImgSecurePass}
+                        onChange={(e) => setSignImgSecurePass(e.target.value)}
+                        placeholder={t("sign.securePassPlaceholder")}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {signError && <div className="alert alert-danger" style={{ marginBottom: 12 }}>{signError}</div>}
 
@@ -1421,7 +1526,11 @@ export const StudioApp: React.FC = () => {
                   disabled={!signFile || identities.length === 0 || signLoading}
                   onClick={handleExecuteSigning}
                 >
-                  {signLoading ? t("sign.signing") : t("sign.signBtn")}
+                  {signLoading
+                    ? t("sign.signing")
+                    : signFile && signFile.meta.kind !== "pdf"
+                    ? t("sign.signImgBtn")
+                    : t("sign.signBtn")}
                 </button>
               </div>
 
@@ -1431,7 +1540,7 @@ export const StudioApp: React.FC = () => {
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                     <CheckCircle size={18} style={{ color: "var(--color-success-text)" }} />
                     <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-success-text)" }}>
-                      {t("sign.successTitle")}
+                      {signFile && signFile.meta.kind !== "pdf" ? t("sign.imgSuccessTitle") : t("sign.successTitle")}
                     </span>
                   </div>
                   <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginBottom: 12 }}>
@@ -1442,19 +1551,32 @@ export const StudioApp: React.FC = () => {
                     className="btn btn-accent"
                     style={{ width: "100%" }}
                     onClick={() =>
-                      downloadFile(signResult.bytes, `signed_${signFile?.meta.name || "document.pdf"}`, "application/pdf")
+                      downloadFile(
+                        signResult.bytes,
+                        `signed_${signFile?.meta.name || "document.pdf"}`,
+                        signFile && signFile.meta.kind !== "pdf"
+                          ? `image/${signFile.meta.kind}`
+                          : "application/pdf"
+                      )
                     }
                   >
-                    <Download size={15} /> {t("sign.downloadBtn")}
+                    <Download size={15} />{" "}
+                    {signFile && signFile.meta.kind !== "pdf" ? t("sign.downloadImgBtn") : t("sign.downloadBtn")}
                   </button>
                 </div>
               )}
             </div>
 
-            {/* Preview of PDF to Sign */}
+            {/* Preview of PDF or Image to Sign */}
             <DocumentViewer
               bytes={signResult ? signResult.bytes : signFile ? signFile.bytes : null}
-              mimeType="application/pdf"
+              mimeType={
+                signFile
+                  ? signFile.meta.kind === "pdf"
+                    ? "application/pdf"
+                    : `image/${signFile.meta.kind}`
+                  : "application/pdf"
+              }
               filename={signFile?.meta.name}
               showProtectedOverlay={false}
               height="600px"
@@ -1476,12 +1598,18 @@ export const StudioApp: React.FC = () => {
                 {!verifyFile ? (
                   <div
                     className="dropzone"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const f = e.dataTransfer.files?.[0];
+                      if (f) processVerifyFileInput(f);
+                    }}
                     onClick={() => document.getElementById("verify-file-input")?.click()}
                   >
                     <input
                       id="verify-file-input"
                       type="file"
-                      accept=".pdf"
+                      accept=".pdf,.png,.jpg,.jpeg,.webp"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         if (f) processVerifyFileInput(f);
@@ -1507,7 +1635,17 @@ export const StudioApp: React.FC = () => {
                     }}
                   >
                     <span style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{verifyFile.name}</span>
-                    <button type="button" className="btn-icon" onClick={() => setVerifyFile(null)}>
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      onClick={() => {
+                        setVerifyFile(null);
+                        setTamperResult(null);
+                        setImgVerifyResult(null);
+                        setVerifyImgPass("");
+                        setVerifyImgPassResult(null);
+                      }}
+                    >
                       <X size={16} />
                     </button>
                   </div>
@@ -1568,12 +1706,164 @@ export const StudioApp: React.FC = () => {
                   )}
                 </div>
               )}
+
+              {/* Image Verification Breakdown */}
+              {imgVerifyResult && (
+                <div className="card">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+                    <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-primary)" }}>
+                      {t("verify.imgAuditTitle")}
+                    </span>
+                    <span
+                      className={`badge ${
+                        imgVerifyResult.isFromDigito && imgVerifyResult.imageIntegrity === "valid"
+                          ? "badge-success"
+                          : "badge-danger"
+                      }`}
+                    >
+                      {imgVerifyResult.isFromDigito && imgVerifyResult.imageIntegrity === "valid"
+                        ? t("verify.imgFromDigitoYes")
+                        : imgVerifyResult.imageIntegrity.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: "0.8125rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "var(--color-text-muted)" }}>{t("verify.imgFromDigito")}</span>
+                      <strong style={{ color: imgVerifyResult.isFromDigito ? "#16a34a" : "#dc2626" }}>
+                        {imgVerifyResult.isFromDigito ? t("verify.imgFromDigitoYes") : t("verify.imgFromDigitoNo")}
+                      </strong>
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "var(--color-text-muted)" }}>{t("verify.imgIntegrityLabel")}</span>
+                      <strong style={{ color: imgVerifyResult.imageIntegrity === "valid" ? "#16a34a" : "#dc2626" }}>
+                        {imgVerifyResult.imageIntegrity === "valid"
+                          ? t("verify.imgIntegrityValid")
+                          : imgVerifyResult.imageIntegrity === "tampered"
+                          ? t("verify.imgIntegrityTampered")
+                          : t("verify.imgIntegrityUnsigned")}
+                      </strong>
+                    </div>
+
+                    {imgVerifyResult.signerName && (
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "var(--color-text-muted)" }}>{t("verify.imgSignerLabel")}</span>
+                        <strong>{imgVerifyResult.signerName}</strong>
+                      </div>
+                    )}
+
+                    {imgVerifyResult.signedAt && (
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "var(--color-text-muted)" }}>{t("verify.imgSignedAtLabel")}</span>
+                        <strong>{imgVerifyResult.signedAt.slice(0, 19).replace("T", " ")} UTC</strong>
+                      </div>
+                    )}
+
+                    {imgVerifyResult.reason && (
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                        <span style={{ color: "var(--color-text-muted)" }}>{t("verify.imgReasonLabel")}</span>
+                        <strong style={{ textAlign: "right" }}>{imgVerifyResult.reason}</strong>
+                      </div>
+                    )}
+
+                    {imgVerifyResult.textMetadata && (
+                      <div
+                        style={{
+                          marginTop: 4,
+                          padding: "8px 10px",
+                          backgroundColor: "var(--color-neutral-bg)",
+                          borderRadius: "var(--radius-sm)",
+                          fontSize: "0.75rem",
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, color: "var(--color-primary)", marginBottom: 2 }}>
+                          {t("verify.imgTextMetaLabel")}
+                        </div>
+                        <div style={{ color: "var(--color-text-main)" }}>{imgVerifyResult.textMetadata}</div>
+                      </div>
+                    )}
+
+                    {imgVerifyResult.certificateFingerprint && (
+                      <div style={{ fontSize: "0.6875rem", fontFamily: "monospace", color: "var(--color-text-subtle)", wordBreak: "break-all" }}>
+                        <strong>{t("verify.imgCertLabel")}</strong> {imgVerifyResult.certificateFingerprint}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Verify Certificate with Secure-Text Password */}
+                  {imgVerifyResult.hasSecurePassword && (
+                    <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--color-border)" }}>
+                      <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-primary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                        <Lock size={13} style={{ color: "var(--color-accent)" }} />
+                        {t("verify.imgPassTitle")}
+                      </div>
+
+                      <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                        <input
+                          type="password"
+                          className="input"
+                          value={verifyImgPass}
+                          onChange={(e) => setVerifyImgPass(e.target.value)}
+                          placeholder={t("verify.imgPassPlaceholder")}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          style={{ whiteSpace: "nowrap" }}
+                          disabled={!verifyImgPass || verifyImgPassLoading}
+                          onClick={handleVerifyImagePassword}
+                        >
+                          {verifyImgPassLoading ? t("verify.imgPassVerifying") : t("verify.imgPassBtn")}
+                        </button>
+                      </div>
+
+                      {verifyImgPassResult && (
+                        verifyImgPassResult.verified ? (
+                          <div className="alert alert-success" style={{ flexDirection: "column", gap: 4 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
+                              <CheckCircle size={15} />
+                              {t("verify.imgPassSuccess")}
+                            </div>
+                            {verifyImgPassResult.secureText && (
+                              <div style={{ fontSize: "0.75rem" }}>
+                                <strong>{t("verify.imgSecureTextLabel")}</strong> {verifyImgPassResult.secureText}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="alert alert-danger">
+                            <XCircle size={15} />
+                            <span>{verifyImgPassResult.error}</span>
+                          </div>
+                        )
+                      )}
+                    </div>
+                  )}
+
+                  {imgVerifyResult.warnings.length > 0 && (
+                    <div style={{ marginTop: 10, borderTop: "1px solid var(--color-border)", paddingTop: 8 }}>
+                      {imgVerifyResult.warnings.map((w, idx) => (
+                        <div key={idx} style={{ fontSize: "0.75rem", color: "var(--color-danger-text)" }}>
+                          • {w}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Document Preview for Verification */}
             <DocumentViewer
               bytes={verifyFile ? verifyFile.bytes : null}
-              mimeType="application/pdf"
+              mimeType={
+                verifyFile
+                  ? verifyFile.kind === "pdf"
+                    ? "application/pdf"
+                    : `image/${verifyFile.kind}`
+                  : "application/pdf"
+              }
               filename={verifyFile?.name}
               showProtectedOverlay={false}
               height="600px"
