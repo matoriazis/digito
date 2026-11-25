@@ -24,6 +24,7 @@ import {
   ExternalLink,
   HelpCircle,
   LayoutGrid,
+  MessageSquarePlus,
 } from "lucide-react";
 import { validateDocument, DocumentMetadata } from "../../core/validation/document-validator";
 import { protectPdfDocument, protectImageDocument } from "../../features/identity-protection/identity-engine";
@@ -56,6 +57,7 @@ import { db, StoredIdentity } from "../../core/storage/db";
 import { downloadFile } from "../../shared/utils/download";
 import { DocumentViewer } from "../../shared/components/DocumentViewer";
 import { HowToModal } from "../../shared/components/HowToModal";
+import { FeedbackModal } from "../../shared/components/FeedbackModal";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
 import { PsreLogo } from "../../shared/components/PsreLogo";
 import { MattoworksBadge } from "../../shared/components/MattoworksBadge";
@@ -69,12 +71,15 @@ export const StudioApp: React.FC = () => {
   const [activeTab, setActiveTab] = useState<StudioTab>("protect");
   const [pdfToolSubTab, setPdfToolSubTab] = useState<PdfToolSubTab>("compress");
   const [howToOpen, setHowToOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   // Load hash if present in URL
   useEffect(() => {
     const hash = window.location.hash.replace("#", "");
     if (hash === "howto") {
       setHowToOpen(true);
+    } else if (hash === "feedback") {
+      setFeedbackOpen(true);
     } else if (["compress", "merge", "split", "rotate", "img2pdf"].includes(hash)) {
       setActiveTab("pdftools");
       setPdfToolSubTab(hash as PdfToolSubTab);
@@ -799,6 +804,17 @@ export const StudioApp: React.FC = () => {
           >
             <Shield size={14} />
             <span>{t("nav.security")}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ height: 30, padding: "0 11px", fontSize: "0.75rem", gap: 5, borderRadius: 9999 }}
+            onClick={() => setFeedbackOpen(true)}
+            title={t("feedback.btnTooltip")}
+          >
+            <MessageSquarePlus size={14} />
+            <span>{t("feedback.btnLabel")}</span>
           </button>
         </div>
       </header>
@@ -2843,10 +2859,16 @@ export const StudioApp: React.FC = () => {
           WebkitBackdropFilter: "blur(12px)",
         }}
       >
-        <MattoworksBadge logoHeight={14} showAppPrefix fontSize="0.75rem" />
+        <MattoworksBadge
+          logoHeight={14}
+          showAppPrefix
+          fontSize="0.75rem"
+          onFeedbackClick={() => setFeedbackOpen(true)}
+        />
       </footer>
 
       <HowToModal open={howToOpen} onClose={() => setHowToOpen(false)} />
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 };

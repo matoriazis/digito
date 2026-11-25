@@ -206,7 +206,11 @@ export const PopupApp: React.FC = () => {
           justifyContent: "center",
         }}
       >
-        <MattoworksBadge logoHeight={11} fontSize="0.625rem" />
+        <MattoworksBadge
+          logoHeight={11}
+          fontSize="0.625rem"
+          onFeedbackClick={() => openStudio("feedback")}
+        />
       </div>
     </div>
   );

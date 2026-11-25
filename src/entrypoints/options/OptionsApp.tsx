@@ -30,6 +30,7 @@ import {
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
 import { MattoworksBadge } from "../../shared/components/MattoworksBadge";
+import { FeedbackModal } from "../../shared/components/FeedbackModal";
 
 export const OptionsApp: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
@@ -39,6 +40,7 @@ export const OptionsApp: React.FC = () => {
   const [allowBackupKey, setAllowBackupKey] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   // Backup & Restore state
   const [backupPassphrase, setBackupPassphrase] = useState("");
@@ -443,8 +445,15 @@ export const OptionsApp: React.FC = () => {
           justifyContent: "center",
         }}
       >
-        <MattoworksBadge logoHeight={14} showAppPrefix fontSize="0.75rem" />
+        <MattoworksBadge
+          logoHeight={14}
+          showAppPrefix
+          fontSize="0.75rem"
+          onFeedbackClick={() => setFeedbackOpen(true)}
+        />
       </div>
+
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 };
