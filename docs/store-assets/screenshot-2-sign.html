@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Screenshot 2 - PAdES Digital Signing</title>
+  <link rel="stylesheet" href="../../src/styles/theme.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 1280px;
+      height: 800px;
+      margin: 0;
+      padding: 24px 32px;
+      overflow: hidden;
+      font-family: var(--font-family);
+      background-color: #e6eefc;
+      background-image:
+        radial-gradient(62% 58% at 10% 8%, rgba(96, 165, 250, 0.42) 0%, transparent 68%),
+        radial-gradient(54% 52% at 92% 10%, rgba(165, 180, 252, 0.44) 0%, transparent 66%),
+        radial-gradient(60% 60% at 84% 92%, rgba(56, 189, 248, 0.36) 0%, transparent 68%),
+        linear-gradient(135deg, #eef4ff 0%, #e4ecfb 48%, #e8f5ff 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-title { font-size: 18px; font-weight: 800; color: var(--color-primary); line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: var(--color-text-subtle); }
+    .nav-tabs { display: flex; gap: 6px; background: rgba(15, 23, 42, 0.06); padding: 4px; border-radius: 12px; }
+    .tab { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--color-text-muted); }
+    .tab.active { background: #ffffff; color: var(--color-accent); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+    .badge-offline { display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(22, 163, 74, 0.12); border: 1px solid rgba(22, 163, 74, 0.25); color: #16a34a; font-size: 11px; font-weight: 700; }
+    .content-grid { display: grid; grid-template-columns: 460px 1fr; gap: 20px; flex: 1; min-height: 0; }
+    .panel-card {
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+    }
+    .section-title { font-size: 14px; font-weight: 700; color: var(--color-primary); display: flex; align-items: center; gap: 8px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-label { font-size: 11px; font-weight: 600; color: var(--color-text-main); }
+    .mock-input {
+      background: #ffffff;
+      border: 1px solid var(--color-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--color-text-main);
+    }
+    .doc-preview-card {
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .preview-header {
+      padding: 12px 18px;
+      background: rgba(255, 255, 255, 0.6);
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .preview-canvas {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e2e8f0;
+      position: relative;
+    }
+    .simulated-contract {
+      width: 440px;
+      height: 520px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.15);
+      position: relative;
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid #cbd5e1;
+    }
+    .signature-badge {
+      width: 220px;
+      border: 1.5px solid #0071e3;
+      border-radius: 8px;
+      background: rgba(0, 113, 227, 0.04);
+      padding: 8px 10px;
+      display: flex;
+      gap: 8px;
+      align-self: flex-end;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-bar">
+    <div class="brand">
+      <img src="../../public/icons/digito-logo.svg" alt="Digito Logo" width="34" height="34" style="border-radius: 9px;" />
+      <div>
+        <div class="brand-title">Digito</div>
+        <div class="brand-sub">A Secure Document Tools</div>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <div class="tab">🛡️ Lindungi</div>
+      <div class="tab active">✍️ Tanda Tangan (PAdES)</div>
+      <div class="tab">🔍 Verifikasi</div>
+      <div class="tab">⚡ Alat PDF</div>
+      <div class="tab">🔒 Kunci File</div>
+    </div>
+    <div class="badge-offline">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Kunci Privat Tersimpan Aman di Perangkat
+    </div>
+  </div>
+
+  <div class="content-grid">
+    <div class="panel-card">
+      <div class="section-title">
+        <span>Konfigurasi Tanda Tangan Digital PAdES</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Pilih Profil Kriptografi Penandatangan</label>
+        <div class="mock-input" style="display: flex; align-items: center; justify-content: space-between;">
+          <span style="font-weight: 600; color: var(--color-primary);">Budi Santoso (ECDSA P-256)</span>
+          <span style="font-family: monospace; font-size: 10px; color: var(--color-accent); background: rgba(0,113,227,0.1); padding: 2px 6px; border-radius: 4px;">F5:38:B1:CC...</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Alasan Penandatanganan (Signing Reason)</label>
+        <input class="mock-input" type="text" value="Menyetujui Perjanjian Kerjasama Operasional" readonly />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Lokasi Penandatangan</label>
+        <input class="mock-input" type="text" value="Jakarta, Indonesia" readonly />
+      </div>
+
+      <div style="background: rgba(255,255,255,0.7); border: 1px solid var(--color-border); border-radius: 12px; padding: 12px;">
+        <div style="font-size: 11px; font-weight: 700; color: var(--color-primary); margin-bottom: 6px;">Standar Kriptografi &amp; Integritas</div>
+        <div style="font-size: 11px; color: var(--color-text-muted); line-height: 1.5;">
+          • PAdES B-B compliant (RFC 5652 / Web Crypto API)<br>
+          • Isolasi ByteRange &amp; Detached CMS SignedData<br>
+          • Anti-tamper digest verification dengan SHA-256
+        </div>
+      </div>
+
+      <button class="btn btn-accent" style="width: 100%; height: 42px; border-radius: 12px; margin-top: auto; font-size: 13px; font-weight: 700;">
+        ✍️ Bubuhkan Tanda Tangan Digital Sekarang
+      </button>
+    </div>
+
+    <div class="doc-preview-card">
+      <div class="preview-header">
+        <span>Surat Perjanjian Kerjasama.pdf</span>
+        <span class="badge badge-neutral" style="color: var(--color-accent); font-weight: 700;">Cap Digital Terpasang</span>
+      </div>
+      <div class="preview-canvas">
+        <div class="simulated-contract">
+          <div>
+            <div style="font-weight: 800; font-size: 14px; text-align: center; color: #0f172a; margin-bottom: 4px;">SURAT PERJANJIAN KERJASAMA OPERASIONAL</div>
+            <div style="font-size: 10px; text-align: center; color: #64748b; margin-bottom: 20px;">Nomor: 082/SPK/MATTO/XI/2026</div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <div style="height: 8px; background: #cbd5e1; border-radius: 4px; width: 100%;"></div>
+              <div style="height: 8px; background: #cbd5e1; border-radius: 4px; width: 92%;"></div>
+              <div style="height: 8px; background: #cbd5e1; border-radius: 4px; width: 96%;"></div>
+              <div style="height: 8px; background: #cbd5e1; border-radius: 4px; width: 88%;"></div>
+              <div style="height: 8px; background: #cbd5e1; border-radius: 4px; width: 75%;"></div>
+            </div>
+          </div>
+
+          <!-- Digital signature seal -->
+          <div class="signature-badge">
+            <div style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: #0071e3; color: #fff; font-weight: 800; font-size: 12px;">
+              ✓
+            </div>
+            <div style="font-size: 9px; line-height: 1.35; color: #0f172a;">
+              <strong style="color: #0071e3;">DITANDATANGANI SECARA DIGITAL</strong><br>
+              Nama: <strong>Budi Santoso</strong><br>
+              Waktu: 25/11/2026 22:50 WIB<br>
+              Digito PAdES RFC 5652 Verified
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Screenshot 4 - PDF Tools & Converter</title>
+  <link rel="stylesheet" href="../../src/styles/theme.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 1280px;
+      height: 800px;
+      margin: 0;
+      padding: 24px 32px;
+      overflow: hidden;
+      font-family: var(--font-family);
+      background-color: #e6eefc;
+      background-image:
+        radial-gradient(62% 58% at 10% 8%, rgba(96, 165, 250, 0.42) 0%, transparent 68%),
+        radial-gradient(54% 52% at 92% 10%, rgba(165, 180, 252, 0.44) 0%, transparent 66%),
+        radial-gradient(60% 60% at 84% 92%, rgba(56, 189, 248, 0.36) 0%, transparent 68%),
+        linear-gradient(135deg, #eef4ff 0%, #e4ecfb 48%, #e8f5ff 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-title { font-size: 18px; font-weight: 800; color: var(--color-primary); line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: var(--color-text-subtle); }
+    .nav-tabs { display: flex; gap: 6px; background: rgba(15, 23, 42, 0.06); padding: 4px; border-radius: 12px; }
+    .tab { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--color-text-muted); }
+    .tab.active { background: #ffffff; color: var(--color-accent); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+    .badge-offline { display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(22, 163, 74, 0.12); border: 1px solid rgba(22, 163, 74, 0.25); color: #16a34a; font-size: 11px; font-weight: 700; }
+    .subnav-pills {
+      display: flex;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(12px);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--color-border);
+      width: fit-content;
+    }
+    .subnav-item {
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .subnav-item.active {
+      background: #0071e3;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 113, 227, 0.25);
+    }
+    .showcase-card {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 24px;
+      padding: 32px 36px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .grid-formats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 24px 0;
+    }
+    .format-tile {
+      padding: 20px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-bar">
+    <div class="brand">
+      <img src="../../public/icons/digito-logo.svg" alt="Digito Logo" width="34" height="34" style="border-radius: 9px;" />
+      <div>
+        <div class="brand-title">Digito</div>
+        <div class="brand-sub">A Secure Document Tools</div>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <div class="tab">🛡️ Lindungi</div>
+      <div class="tab">✍️ Tanda Tangan</div>
+      <div class="tab">🔍 Verifikasi</div>
+      <div class="tab active">⚡ Alat PDF &amp; Konverter</div>
+      <div class="tab">🔒 Kunci File</div>
+    </div>
+    <div class="badge-offline">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      100% Offline di Browser
+    </div>
+  </div>
+
+  <!-- Sub Navigation -->
+  <div class="subnav-pills">
+    <div class="subnav-item">📉 Kompres PDF</div>
+    <div class="subnav-item">📑 Gabung PDF</div>
+    <div class="subnav-item">✂️ Pisah Halaman</div>
+    <div class="subnav-item">🔄 Putar PDF</div>
+    <div class="subnav-item">🖼️ Gambar ke PDF</div>
+    <div class="subnav-item active">
+      ⇄ Konverter
+      <span style="font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,0.28); color: #fff;">Segera</span>
+    </div>
+  </div>
+
+  <!-- Showcase Card -->
+  <div class="showcase-card">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+      <span class="badge badge-neutral" style="color: var(--color-accent); font-weight: 700; font-size: 11px;">Rilis Mendatang</span>
+    </div>
+    <h2 style="font-size: 24px; font-weight: 800; color: var(--color-primary); margin: 0 0 8px 0; display: flex; align-items: center; gap: 10px;">
+      Konverter — Format Dokumen Favorit Anda ⇄ PDF
+    </h2>
+    <p style="font-size: 13px; color: var(--color-text-muted); line-height: 1.6; margin: 0; max-width: 820px;">
+      Segera hadir di Digito! Anda dapat mengubah format dokumen favorit (Word, Excel, PowerPoint, dan lainnya) menjadi PDF — atau sebaliknya dari PDF kembali ke format yang siap diedit — tetap 100% privat dan diproses langsung di perangkat Anda tanpa cloud upload.
+    </p>
+
+    <div class="grid-formats">
+      <div class="format-tile">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 15px; font-weight: 800; color: #2b579a;">📄 Word ⇄ PDF</span>
+          <span style="font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: rgba(0,113,227,0.1); color: var(--color-accent);">Segera</span>
+        </div>
+        <div style="font-size: 11px; color: var(--color-text-muted); line-height: 1.5;">
+          Ubah dokumen .docx / .doc menjadi PDF rapi, atau sebaliknya dari PDF kembali ke file Word.
+        </div>
+      </div>
+
+      <div class="format-tile">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 15px; font-weight: 800; color: #217346;">📊 Excel ⇄ PDF</span>
+          <span style="font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: rgba(0,113,227,0.1); color: var(--color-accent);">Segera</span>
+        </div>
+        <div style="font-size: 11px; color: var(--color-text-muted); line-height: 1.5;">
+          Ubah tabel spreadsheet (.xlsx / .csv) menjadi PDF siap cetak, atau ekstrak tabel PDF ke Excel.
+        </div>
+      </div>
+
+      <div class="format-tile">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 15px; font-weight: 800; color: #d24726;">📽️ PowerPoint ⇄ PDF</span>
+          <span style="font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: rgba(0,113,227,0.1); color: var(--color-accent);">Segera</span>
+        </div>
+        <div style="font-size: 11px; color: var(--color-text-muted); line-height: 1.5;">
+          Konversi slide presentasi (.pptx) ke PDF, atau sebaliknya agar mudah diedit kembali.
+        </div>
+      </div>
+
+      <div class="format-tile">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 15px; font-weight: 800; color: var(--color-accent);">📁 Format Lainnya ⇄ PDF</span>
+          <span style="font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: rgba(0,113,227,0.1); color: var(--color-accent);">Segera</span>
+        </div>
+        <div style="font-size: 11px; color: var(--color-text-muted); line-height: 1.5;">
+          Dukungan format dokumen populer lainnya (TXT, RTF, HTML, dll.) dua arah secara instan.
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0, 113, 227, 0.06); border: 1px solid rgba(0, 113, 227, 0.2); border-radius: 14px; padding: 14px 20px; margin-top: auto;">
+      <div style="font-size: 12px; color: var(--color-text-main);">
+        <strong style="color: var(--color-accent);">Privasi 100% Terjaga:</strong> Seluruh pemrosesan berjalan di memori browser Anda menggunakan teknologi WebAssembly.
+      </div>
+      <button class="btn btn-secondary" style="font-size: 12px; font-weight: 700; padding: 8px 16px;">
+        ✉️ Usulkan Format Favorit Anda (contact@mattoworks.com)
+      </button>
+    </div>
+  </div>
+</body>
+</html>

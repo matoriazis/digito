@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Digito - Marquee Promo Tile (1400x560)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1400px;
+      height: 560px;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background-color: #0b1120;
+      background-image:
+        radial-gradient(55% 55% at 15% 20%, rgba(37, 99, 235, 0.45) 0%, transparent 70%),
+        radial-gradient(50% 50% at 85% 30%, rgba(56, 189, 248, 0.35) 0%, transparent 65%),
+        radial-gradient(40% 40% at 50% 90%, rgba(99, 102, 241, 0.25) 0%, transparent 60%),
+        linear-gradient(135deg, #070c18 0%, #0b1120 50%, #111c34 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 44px 56px;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+    .logo-img {
+      width: 76px;
+      height: 76px;
+      border-radius: 20px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.2);
+    }
+    .brand-text h1 {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-text p {
+      font-size: 15px;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+      backdrop-filter: blur(12px);
+    }
+    .hero-center {
+      margin: 18px 0;
+    }
+    .hero-title {
+      font-size: 44px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: #ffffff;
+      max-width: 860px;
+    }
+    .hero-title span {
+      background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-subtitle {
+      font-size: 16px;
+      color: #94a3b8;
+      margin-top: 10px;
+      max-width: 760px;
+      line-height: 1.5;
+    }
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 10px;
+    }
+    .pillar-card {
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+    }
+    .pillar-icon {
+      font-size: 20px;
+      margin-bottom: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+    }
+    .pillar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+    .pillar-desc {
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 16px;
+      font-size: 13px;
+      color: #64748b;
+    }
+    .mattoworks-tag {
+      font-weight: 700;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="brand-group">
+      <img src="../../public/icons/digito-logo.svg" alt="Digito Logo" class="logo-img" />
+      <div class="brand-text">
+        <h1>Digito</h1>
+        <p>A Secure Document Tools</p>
+      </div>
+    </div>
+    <div class="badge-pill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      100% Offline • Client-Side Security
+    </div>
+  </div>
+
+  <div class="hero-center">
+    <div class="hero-title">
+      Protect, Sign, Verify &amp; Encrypt Documents — <span>Completely Private</span>
+    </div>
+    <div class="hero-subtitle">
+      Zero external API calls. Your identity documents, PDFs, and private signing keys never leave your computer.
+    </div>
+
+    <div class="pillars-grid">
+      <div class="pillar-card">
+        <div class="pillar-icon">🛡️</div>
+        <div class="pillar-title">Protect &amp; Redact</div>
+        <div class="pillar-desc">Purpose-bound diagonal watermarks and irreversible NIK/DOB pixel flattening.</div>
+      </div>
+      <div class="pillar-card">
+        <div class="pillar-icon">✍️</div>
+        <div class="pillar-title">PAdES Digital Sign</div>
+        <div class="pillar-desc">RFC 5652 compliant digital signatures with Web Crypto ECDSA (P-256) &amp; SHA-256.</div>
+      </div>
+      <div class="pillar-card">
+        <div class="pillar-icon">🔍</div>
+        <div class="pillar-title">Verify &amp; Anti-Tamper</div>
+        <div class="pillar-desc">Cryptographic ByteRange verification, structural audit &amp; secret text unlock.</div>
+      </div>
+      <div class="pillar-card">
+        <div class="pillar-icon">⚡</div>
+        <div class="pillar-title">Tools &amp; Converter</div>
+        <div class="pillar-desc">Compress, merge, split, rotate, and upcoming Word / Excel ⇄ PDF converter.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <span>Manifest V3 • Zero Telemetry • Stays strictly on your device</span>
+    <span class="mattoworks-tag">
+      Powered by <strong>Mattoworks</strong>
+    </span>
+  </div>
+</body>
+</html>

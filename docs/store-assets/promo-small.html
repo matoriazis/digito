@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Digito - Small Promo Tile (440x280)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 440px;
+      height: 280px;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background-color: #0f172a;
+      background-image:
+        radial-gradient(70% 70% at 20% 20%, rgba(37, 99, 235, 0.45) 0%, transparent 70%),
+        radial-gradient(60% 60% at 85% 85%, rgba(56, 189, 248, 0.35) 0%, transparent 65%),
+        linear-gradient(135deg, #0b1120 0%, #0f172a 50%, #1e293b 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 28px;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+    .badge-offline {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+    }
+    .main-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .logo-img {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.15);
+      flex-shrink: 0;
+    }
+    .title {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      font-size: 13px;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 3px;
+      letter-spacing: -0.01em;
+    }
+    .features-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #64748b;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 10px;
+    }
+    .brand-tag {
+      font-weight: 700;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="badge-offline">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    100% Offline &amp; Private
+  </div>
+
+  <div class="main-row">
+    <img src="../../public/icons/digito-logo.svg" alt="Digito Logo" class="logo-img" />
+    <div>
+      <div class="title">Digito</div>
+      <div class="subtitle">A Secure Document Tools</div>
+    </div>
+  </div>
+
+  <div class="features-row">
+    <span class="pill">Watermark &amp; Redact</span>
+    <span class="pill">PAdES Sign</span>
+    <span class="pill">Verify</span>
+    <span class="pill">Encrypt</span>
+  </div>
+
+  <div class="footer-row">
+    <span>Zero cloud uploads • Local processing</span>
+    <span class="brand-tag">Powered by Mattoworks</span>
+  </div>
+</body>
+</html>
