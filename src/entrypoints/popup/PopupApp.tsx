@@ -87,26 +87,6 @@ export const PopupApp: React.FC = () => {
         </div>
       </div>
 
-      {/* Security Status Card */}
-      <div
-        style={{
-          backgroundColor: "var(--color-success-bg)",
-          border: "1px solid var(--color-success-border)",
-          borderRadius: "var(--radius-md)",
-          padding: "8px 12px",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          marginBottom: 12,
-        }}
-      >
-        <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: "#16a34a", flexShrink: 0 }} />
-        <div style={{ fontSize: "0.75rem", color: "var(--color-success-text)" }}>
-          <strong style={{ display: "block" }}>{t("popup.sandboxTitle")}</strong>
-          {t("popup.sandboxDesc")}
-        </div>
-      </div>
-
       {/* Primary Action Button */}
       <button
         onClick={() => openStudio("protect")}

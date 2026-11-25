@@ -498,24 +498,6 @@ export const StudioApp: React.FC = () => {
               gap: 6,
               fontSize: "0.75rem",
               fontWeight: 600,
-              color: "var(--color-success-text)",
-              backgroundColor: "var(--color-success-bg)",
-              border: "1px solid var(--color-success-border)",
-              padding: "4px 10px",
-              borderRadius: "9999px",
-            }}
-          >
-            <span style={{ width: 6, height: 6, borderRadius: "50%", backgroundColor: "#16a34a" }} />
-            {t("badge.localSandbox")}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              fontSize: "0.75rem",
-              fontWeight: 600,
               color: "var(--color-text-muted)",
               backgroundColor: "var(--color-neutral-bg)",
               border: "1px solid var(--color-border)",
