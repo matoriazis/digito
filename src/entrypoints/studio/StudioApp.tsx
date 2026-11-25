@@ -22,6 +22,7 @@ import {
   UploadCloud,
   X,
   ExternalLink,
+  HelpCircle,
 } from "lucide-react";
 import { validateDocument, DocumentMetadata } from "../../core/validation/document-validator";
 import { protectPdfDocument, protectImageDocument } from "../../features/identity-protection/identity-engine";
@@ -46,6 +47,7 @@ import { INDONESIAN_PSRE_PROVIDERS } from "../../core/crypto/certificates";
 import { db, StoredIdentity } from "../../core/storage/db";
 import { downloadFile } from "../../shared/utils/download";
 import { DocumentViewer } from "../../shared/components/DocumentViewer";
+import { HowToModal } from "../../shared/components/HowToModal";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 
 type StudioTab = "protect" | "sign" | "verify" | "encrypt" | "identities" | "security";
@@ -53,12 +55,15 @@ type StudioTab = "protect" | "sign" | "verify" | "encrypt" | "identities" | "sec
 export const StudioApp: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<StudioTab>("protect");
+  const [howToOpen, setHowToOpen] = useState(false);
 
   // Load hash if present in URL
   useEffect(() => {
-    const hash = window.location.hash.replace("#", "") as StudioTab;
-    if (["protect", "sign", "verify", "encrypt", "identities", "security"].includes(hash)) {
-      setActiveTab(hash);
+    const hash = window.location.hash.replace("#", "");
+    if (hash === "howto") {
+      setHowToOpen(true);
+    } else if (["protect", "sign", "verify", "encrypt", "identities", "security"].includes(hash)) {
+      setActiveTab(hash as StudioTab);
     }
   }, []);
 
@@ -541,6 +546,17 @@ export const StudioApp: React.FC = () => {
           )}
 
           <LanguageToggle locale={locale} setLocale={setLocale} />
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ height: 28, padding: "0 10px", fontSize: "0.75rem", gap: 5 }}
+            onClick={() => setHowToOpen(true)}
+            title={t("howto.btnTooltip")}
+          >
+            <HelpCircle size={14} />
+            <span>{t("howto.btnLabel")}</span>
+          </button>
         </div>
       </header>
 
@@ -1825,6 +1841,7 @@ export const StudioApp: React.FC = () => {
           </div>
         )}
       </main>
+      <HowToModal open={howToOpen} onClose={() => setHowToOpen(false)} />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Shield, FileCheck, Lock, Key, ExternalLink, ShieldAlert, Eye, Settings } from "lucide-react";
+import { Shield, FileCheck, Lock, Key, ExternalLink, ShieldAlert, Eye, Settings, HelpCircle } from "lucide-react";
 import { db } from "../../core/storage/db";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 
@@ -66,8 +66,16 @@ export const PopupApp: React.FC = () => {
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <LanguageToggle locale={locale} setLocale={setLocale} />
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={() => openStudio("howto")}
+            title={t("howto.btnTooltip")}
+          >
+            <HelpCircle size={16} />
+          </button>
           <button
             type="button"
             className="btn-icon"
