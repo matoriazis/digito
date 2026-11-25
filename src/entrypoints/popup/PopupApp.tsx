@@ -1,9 +1,30 @@
 import React, { useEffect, useState } from "react";
-import { Shield, FileCheck, Lock, Key, ExternalLink, ShieldAlert, Eye, Settings, HelpCircle, Minimize2, Layers } from "lucide-react";
+import {
+  FileCheck,
+  Lock,
+  Key,
+  ExternalLink,
+  ShieldAlert,
+  Eye,
+  Settings,
+  HelpCircle,
+  Minimize2,
+  Layers,
+  Mail,
+  ChevronRight,
+} from "lucide-react";
 import { db } from "../../core/storage/db";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
 import { MattoworksBadge } from "../../shared/components/MattoworksBadge";
+import type { TranslationKey } from "../../shared/i18n/translations";
+
+const ellipsis: React.CSSProperties = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  minWidth: 0,
+};
 
 export const PopupApp: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
@@ -15,9 +36,7 @@ export const PopupApp: React.FC = () => {
       .toArray()
       .then((ids) => {
         setIdentityCount(ids.length);
-        if (ids.length > 0) {
-          setFirstFingerprint(ids[0].publicKeyFingerprint);
-        }
+        if (ids.length > 0) setFirstFingerprint(ids[0].publicKeyFingerprint);
       })
       .catch(() => setIdentityCount(0));
   }, []);
@@ -39,178 +58,165 @@ export const PopupApp: React.FC = () => {
     }
   };
 
+  const tiles: { tab: string; icon: React.ReactNode; title: TranslationKey; sub: TranslationKey }[] = [
+    { tab: "protect", icon: <ShieldAlert size={16} />, title: "popup.protectTitle", sub: "popup.protectSub" },
+    { tab: "sign", icon: <FileCheck size={16} />, title: "popup.signTitle", sub: "popup.signSub" },
+    { tab: "verify", icon: <Eye size={16} />, title: "popup.verifyTitle", sub: "popup.verifySub" },
+    { tab: "encrypt", icon: <Lock size={16} />, title: "popup.encryptTitle", sub: "popup.encryptSub" },
+    { tab: "compress", icon: <Minimize2 size={16} />, title: "popup.compressTitle", sub: "popup.compressSub" },
+    { tab: "merge", icon: <Layers size={16} />, title: "popup.mergeTitle", sub: "popup.mergeSub" },
+  ];
+
   return (
-    <div style={{ width: 360, maxWidth: "100vw", padding: "var(--space-3)", background: "transparent" }}>
+    <div style={{ width: 360, boxSizing: "border-box", padding: 14, background: "transparent" }}>
       {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <DigitoLogo size={34} />
-          <div>
-            <div style={{ fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.2, color: "var(--color-primary)" }}>
-              Digito
-            </div>
-            <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", fontWeight: 500 }}>
-              {t("app.popupSubtitle")}
-            </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+        <DigitoLogo size={36} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.2, color: "var(--color-primary)" }}>
+            Digito
+          </div>
+          <div style={{ ...ellipsis, fontSize: "0.6875rem", color: "var(--color-text-subtle)", fontWeight: 500 }}>
+            {t("app.popupSubtitle")}
           </div>
         </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
           <LanguageToggle locale={locale} setLocale={setLocale} />
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={() => openStudio("howto")}
-            title={t("howto.btnTooltip")}
-          >
+          <button type="button" className="btn-icon" onClick={() => openStudio("howto")} title={t("howto.btnTooltip")}>
             <HelpCircle size={16} />
           </button>
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={openOptions}
-            title={t("popup.settingsTooltip")}
-          >
+          <button type="button" className="btn-icon" onClick={openOptions} title={t("popup.settingsTooltip")}>
             <Settings size={16} />
           </button>
         </div>
       </div>
 
-      {/* Primary Action Button */}
+      {/* Primary Action */}
       <button
         onClick={() => openStudio("protect")}
         className="btn btn-accent"
-        style={{ width: "100%", height: 40, borderRadius: 13, marginBottom: 10, justifyContent: "center" }}
+        style={{ width: "100%", height: 40, borderRadius: 12, marginBottom: 10 }}
       >
         <ExternalLink size={15} />
-        {t("popup.openStudio")}
+        <span style={ellipsis}>{t("popup.openStudio")}</span>
       </button>
 
-      {/* Feature Navigation Grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
-        <button
-          onClick={() => openStudio("protect")}
-          className="btn btn-secondary"
-          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
-            <ShieldAlert size={14} style={{ color: "var(--color-accent)" }} />
-            {t("popup.protectTitle")}
-          </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.protectSub")}</span>
-        </button>
-
-        <button
-          onClick={() => openStudio("sign")}
-          className="btn btn-secondary"
-          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
-            <FileCheck size={14} style={{ color: "var(--color-accent)" }} />
-            {t("popup.signTitle")}
-          </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.signSub")}</span>
-        </button>
-
-        <button
-          onClick={() => openStudio("verify")}
-          className="btn btn-secondary"
-          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
-            <Eye size={14} style={{ color: "var(--color-accent)" }} />
-            {t("popup.verifyTitle")}
-          </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.verifySub")}</span>
-        </button>
-
-        <button
-          onClick={() => openStudio("encrypt")}
-          className="btn btn-secondary"
-          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
-            <Lock size={14} style={{ color: "var(--color-accent)" }} />
-            {t("popup.encryptTitle")}
-          </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.encryptSub")}</span>
-        </button>
-
-        <button
-          onClick={() => openStudio("compress")}
-          className="btn btn-secondary"
-          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
-            <Minimize2 size={14} style={{ color: "var(--color-accent)" }} />
-            {t("popup.compressTitle")}
-          </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.compressSub")}</span>
-        </button>
-
-        <button
-          onClick={() => openStudio("merge")}
-          className="btn btn-secondary"
-          style={{ height: 46, borderRadius: 14, flexDirection: "column", gap: 2, padding: "5px 8px", fontSize: "0.6875rem" }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
-            <Layers size={14} style={{ color: "var(--color-accent)" }} />
-            {t("popup.mergeTitle")}
-          </div>
-          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.mergeSub")}</span>
-        </button>
+      {/* Tiles */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
+        {tiles.map((tile) => (
+          <button
+            key={tile.tab}
+            type="button"
+            onClick={() => openStudio(tile.tab)}
+            className="btn btn-secondary"
+            style={{
+              height: "auto",
+              minHeight: 54,
+              borderRadius: 12,
+              padding: "8px 10px",
+              justifyContent: "flex-start",
+              alignItems: "center",
+              gap: 8,
+              textAlign: "left",
+              minWidth: 0,
+            }}
+          >
+            <span
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--color-accent)",
+                background: "rgba(0, 113, 227, 0.1)",
+              }}
+            >
+              {tile.icon}
+            </span>
+            <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
+              <span style={{ ...ellipsis, fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-main)", lineHeight: 1.25 }}>
+                {t(tile.title)}
+              </span>
+              <span style={{ ...ellipsis, fontSize: "0.625rem", fontWeight: 500, color: "var(--color-text-subtle)", lineHeight: 1.3 }}>
+                {t(tile.sub)}
+              </span>
+            </span>
+          </button>
+        ))}
       </div>
 
-      {/* Footer / Key Status */}
-      <div
+      {/* Profile Row */}
+      <button
+        type="button"
+        onClick={() => openStudio("identities")}
         style={{
-          borderTop: "1px solid var(--color-border)",
-          paddingTop: 10,
+          width: "100%",
           display: "flex",
-          justifyContent: "space-between",
           alignItems: "center",
+          gap: 8,
+          padding: "8px 10px",
+          borderRadius: 12,
+          border: "1px solid var(--color-border)",
+          background: "rgba(255, 255, 255, 0.5)",
+          cursor: "pointer",
           fontSize: "0.6875rem",
           color: "var(--color-text-muted)",
+          textAlign: "left",
+          fontFamily: "inherit",
         }}
       >
-        <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <Key size={12} />
+        <Key size={13} style={{ flexShrink: 0 }} />
+        <span style={{ ...ellipsis, flex: 1 }}>
           {identityCount > 0 ? (
-            <span>{t("header.keyPrefix")} <strong>{firstFingerprint?.slice(0, 11)}...</strong></span>
+            <>
+              {t("header.keyPrefix")} <strong style={{ fontFamily: "monospace" }}>{firstFingerprint?.slice(0, 11)}…</strong>
+            </>
           ) : (
-            <span>{t("popup.noKey")}</span>
+            t("popup.noKey")
           )}
         </span>
+        <span style={{ color: "var(--color-accent)", fontWeight: 600, whiteSpace: "nowrap", display: "flex", alignItems: "center" }}>
+          {t("popup.manageKeys")}
+          <ChevronRight size={13} />
+        </span>
+      </button>
 
+      {/* Footer */}
+      <div
+        style={{
+          marginTop: 10,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+        }}
+      >
+        <MattoworksBadge logoHeight={11} fontSize="0.625rem" hideFeedbackLink />
         <button
           type="button"
-          onClick={() => openStudio("identities")}
+          onClick={() => openStudio("feedback")}
+          title="contact@mattoworks.com"
           style={{
             background: "none",
             border: "none",
-            color: "var(--color-accent)",
-            fontWeight: 600,
-            cursor: "pointer",
-            fontSize: "0.6875rem",
             padding: 0,
+            cursor: "pointer",
+            fontFamily: "inherit",
+            fontSize: "0.625rem",
+            fontWeight: 600,
+            color: "var(--color-accent)",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            whiteSpace: "nowrap",
           }}
         >
-          {t("popup.manageKeys")}
+          <Mail size={11} />
+          {t("feedback.btnLabel")}
         </button>
-      </div>
-
-      <div
-        style={{
-          marginTop: 8,
-          display: "flex",
-          justifyContent: "center",
-        }}
-      >
-        <MattoworksBadge
-          logoHeight={11}
-          fontSize="0.625rem"
-          onFeedbackClick={() => openStudio("feedback")}
-        />
       </div>
     </div>
   );
