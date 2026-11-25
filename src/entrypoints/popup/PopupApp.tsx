@@ -39,7 +39,7 @@ export const PopupApp: React.FC = () => {
   };
 
   return (
-    <div style={{ width: 360, padding: "var(--space-3)", backgroundColor: "#ffffff" }}>
+    <div style={{ width: 360, padding: "var(--space-3)", background: "transparent" }}>
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

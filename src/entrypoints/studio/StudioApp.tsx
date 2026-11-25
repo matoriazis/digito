@@ -556,7 +556,7 @@ export const StudioApp: React.FC = () => {
   };
 
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "var(--color-background)", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "transparent", display: "flex", flexDirection: "column" }}>
       {/* Compact Header */}
       <header className="app-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -1054,7 +1054,7 @@ export const StudioApp: React.FC = () => {
                               padding: "6px 8px",
                               border: "1px solid var(--color-border)",
                               borderRadius: "var(--radius-sm)",
-                              backgroundColor: "#ffffff",
+                              backgroundColor: "rgba(255, 255, 255, 0.56)",
                               fontSize: "0.75rem",
                             }}
                           >
@@ -1453,7 +1453,7 @@ export const StudioApp: React.FC = () => {
                               height: 36,
                               maxWidth: 96,
                               objectFit: "contain",
-                              backgroundColor: "#ffffff",
+                              backgroundColor: "rgba(255, 255, 255, 0.56)",
                               border: "1px solid var(--color-border)",
                               borderRadius: 4,
                               padding: 2,
@@ -2044,7 +2044,7 @@ export const StudioApp: React.FC = () => {
                       border: "1px solid var(--color-border)",
                       borderRadius: "var(--radius-md)",
                       padding: "10px 12px",
-                      backgroundColor: "#ffffff",
+                      backgroundColor: "rgba(255, 255, 255, 0.56)",
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

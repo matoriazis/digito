@@ -44,7 +44,9 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
       style={{
         position: "fixed",
         inset: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.55)",
+        backgroundColor: "rgba(15, 23, 42, 0.42)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -55,15 +57,17 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          backgroundColor: "#ffffff",
-          border: "1px solid var(--color-border)",
+          background: "var(--glass-surface-strong)",
+          backdropFilter: "var(--glass-blur)",
+          WebkitBackdropFilter: "var(--glass-blur)",
+          border: "1px solid var(--glass-border)",
           borderRadius: "var(--radius-lg)",
           maxWidth: 740,
           width: "100%",
           maxHeight: "86vh",
           display: "flex",
           flexDirection: "column",
-          boxShadow: "0 20px 35px -10px rgba(15, 23, 42, 0.25)",
+          boxShadow: "0 24px 48px -12px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
           overflow: "hidden",
         }}
       >
@@ -75,7 +79,7 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            backgroundColor: "#fafbfc",
+            backgroundColor: "rgba(255, 255, 255, 0.5)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -121,7 +125,7 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
                   border: "1px solid var(--color-border)",
                   borderRadius: "var(--radius-md)",
                   padding: 12,
-                  backgroundColor: "#fafbfc",
+                  backgroundColor: "rgba(255, 255, 255, 0.5)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600, fontSize: "0.8125rem", marginBottom: 4 }}>
@@ -138,7 +142,7 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
                   border: "1px solid var(--color-border)",
                   borderRadius: "var(--radius-md)",
                   padding: 12,
-                  backgroundColor: "#fafbfc",
+                  backgroundColor: "rgba(255, 255, 255, 0.5)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600, fontSize: "0.8125rem", marginBottom: 4 }}>
@@ -155,7 +159,7 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
                   border: "1px solid var(--color-border)",
                   borderRadius: "var(--radius-md)",
                   padding: 12,
-                  backgroundColor: "#fafbfc",
+                  backgroundColor: "rgba(255, 255, 255, 0.5)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600, fontSize: "0.8125rem", marginBottom: 4 }}>
@@ -172,7 +176,7 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
                   border: "1px solid var(--color-border)",
                   borderRadius: "var(--radius-md)",
                   padding: 12,
-                  backgroundColor: "#fafbfc",
+                  backgroundColor: "rgba(255, 255, 255, 0.5)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600, fontSize: "0.8125rem", marginBottom: 4 }}>
@@ -202,10 +206,10 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
                 <div
                   key={i}
                   style={{
-                    border: "1px solid var(--color-border)",
+                    border: "1px solid var(--glass-border)",
                     borderRadius: "var(--radius-md)",
                     padding: "10px 12px",
-                    backgroundColor: "#ffffff",
+                    backgroundColor: "rgba(255, 255, 255, 0.58)",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: "0.8125rem", color: "var(--color-text-main)", marginBottom: 3 }}>
@@ -237,7 +241,7 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
             borderTop: "1px solid var(--color-border)",
             display: "flex",
             justifyContent: "flex-end",
-            backgroundColor: "#fafbfc",
+            backgroundColor: "rgba(255, 255, 255, 0.5)",
           }}
         >
           <button type="button" className="btn btn-primary" onClick={onClose}>

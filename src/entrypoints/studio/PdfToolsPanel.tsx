@@ -300,14 +300,12 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
       {/* Sub-navigation bar inside PDF Tools */}
       <div
+        className="glass-panel"
         style={{
           display: "flex",
           alignItems: "center",
           gap: 8,
           flexWrap: "wrap",
-          backgroundColor: "#ffffff",
-          border: "1px solid var(--color-border)",
-          borderRadius: "var(--radius-lg)",
           padding: 6,
         }}
       >
@@ -429,7 +427,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
                       padding: "10px 12px",
                       borderRadius: "var(--radius-md)",
                       border: `1px solid ${compressLevel === opt.id ? "var(--color-accent)" : "var(--color-border)"}`,
-                      backgroundColor: compressLevel === opt.id ? "#eff6ff" : "#ffffff",
+                      backgroundColor: compressLevel === opt.id ? "#eff6ff" : "rgba(255, 255, 255, 0.56)",
                       cursor: "pointer",
                     }}
                   >
@@ -589,7 +587,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
                         padding: "8px 10px",
                         borderRadius: "var(--radius-sm)",
                         border: `1px solid ${!mergeResult && mergePreviewIdx === idx ? "var(--color-accent)" : "var(--color-border)"}`,
-                        backgroundColor: !mergeResult && mergePreviewIdx === idx ? "#eff6ff" : "#ffffff",
+                        backgroundColor: !mergeResult && mergePreviewIdx === idx ? "#eff6ff" : "rgba(255, 255, 255, 0.56)",
                         cursor: "pointer",
                       }}
                     >
@@ -1067,7 +1065,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
                         padding: "6px 10px",
                         borderRadius: "var(--radius-sm)",
                         border: "1px solid var(--color-border)",
-                        backgroundColor: "#ffffff",
+                        backgroundColor: "rgba(255, 255, 255, 0.56)",
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>

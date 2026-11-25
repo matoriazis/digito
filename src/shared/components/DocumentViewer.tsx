@@ -169,15 +169,14 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
   if (!bytes) {
     return (
       <div
+        className="glass-panel"
         style={{
           height,
-          border: "2px dashed var(--color-border)",
-          borderRadius: "var(--radius-lg)",
+          border: "1.5px dashed rgba(37, 99, 235, 0.34)",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#ffffff",
           color: "var(--color-text-subtle)",
           padding: 24,
           textAlign: "center",
@@ -196,14 +195,11 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
   return (
     <div
+      className="glass-panel"
       style={{
         display: "flex",
         flexDirection: "column",
-        border: "1px solid var(--color-border)",
-        borderRadius: "var(--radius-lg)",
-        backgroundColor: "#ffffff",
         overflow: "hidden",
-        boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.05)",
       }}
     >
       {/* Top Toolbar */}
@@ -214,7 +210,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           justifyContent: "space-between",
           padding: "8px 16px",
           borderBottom: "1px solid var(--color-border)",
-          backgroundColor: "var(--color-neutral-bg)",
+          backgroundColor: "rgba(255, 255, 255, 0.42)",
           fontSize: "0.8125rem",
           fontWeight: 500,
         }}
@@ -255,7 +251,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
         {/* Zoom and Preview Controls */}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 2, background: "#ffffff", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "2px 4px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 2, background: "rgba(255, 255, 255, 0.68)", border: "1px solid var(--glass-border)", borderRadius: "var(--radius-md)", padding: "2px 4px" }}>
             <button type="button" className="btn-icon" onClick={handleZoomOut} title={t("viewer.zoomOut")}>
               <ZoomOut size={14} />
             </button>
@@ -281,7 +277,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "center",
-          backgroundColor: "#f1f5f9",
+          backgroundColor: "rgba(226, 232, 240, 0.36)",
           padding: 24,
           position: "relative",
         }}
@@ -445,7 +441,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           justifyContent: "space-between",
           padding: "6px 16px",
           borderTop: "1px solid var(--color-border)",
-          backgroundColor: "#ffffff",
+          backgroundColor: "rgba(255, 255, 255, 0.42)",
           fontSize: "0.75rem",
           color: "var(--color-text-muted)",
         }}

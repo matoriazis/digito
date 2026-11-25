@@ -218,7 +218,7 @@ export const OptionsApp: React.FC = () => {
                 padding: "12px 16px",
                 borderRadius: 6,
                 border: "1px solid var(--color-border)",
-                backgroundColor: "#f8fafc",
+                backgroundColor: "rgba(255, 255, 255, 0.52)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
@@ -320,7 +320,7 @@ export const OptionsApp: React.FC = () => {
                 padding: "12px",
                 borderRadius: 6,
                 border: "1px solid var(--color-border)",
-                backgroundColor: "#ffffff",
+                backgroundColor: "rgba(255, 255, 255, 0.58)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
