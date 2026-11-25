@@ -116,9 +116,17 @@ export const StudioApp: React.FC = () => {
   // ==========================================
   const [protectFile, setProtectFile] = useState<{ bytes: Uint8Array; meta: DocumentMetadata } | null>(null);
   const [protectLoading, setProtectLoading] = useState(false);
-  const [protectResult, setProtectResult] = useState<{ bytes: Uint8Array; mimeType: string } | null>(null);
+  const [protectResult, setProtectResult] = useState<{
+    bytes: Uint8Array;
+    mimeType: string;
+    signed?: boolean;
+    signerName?: string;
+    signedAt?: string;
+  } | null>(null);
   const [protectError, setProtectError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<"protected" | "original">("protected");
+  const [protectAlsoSign, setProtectAlsoSign] = useState(false);
+  const [quickProfileName, setQuickProfileName] = useState("");
 
   // Watermark Settings
   const [wmStylePreset, setWmStylePreset] = useState<"diagonal" | "centered" | "repeated">("diagonal");
@@ -204,12 +212,46 @@ export const StudioApp: React.FC = () => {
     setRedactions([]);
   };
 
+  const handleQuickCreateProfileForProtect = async () => {
+    if (!quickProfileName.trim()) return;
+    setCreatingId(true);
+    setProtectError(null);
+    try {
+      const created = await createPersonalIdentity(quickProfileName.trim(), { extractable: true });
+      setQuickProfileName("");
+      await refreshIdentities();
+      setSignSelectedIdentityId(created.id);
+    } catch (err) {
+      setProtectError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCreatingId(false);
+    }
+  };
+
   const handleApplyProtection = async () => {
     if (!protectFile) return;
     setProtectLoading(true);
     setProtectError(null);
 
     try {
+      let signIdentity: StoredIdentity | undefined;
+      let signCertDer: ArrayBuffer | undefined;
+
+      if (protectAlsoSign) {
+        signIdentity = identities.find((i) => i.id === signSelectedIdentityId) || identities[0];
+        if (!signIdentity || !signIdentity.privateKey) {
+          throw new Error(t("sign.noKeyError"));
+        }
+        if (protectFile.meta.kind === "pdf" && signStyle === "custom" && !signCustomImg) {
+          throw new Error(t("sign.customImgMissing"));
+        }
+        const certRec = await db.certificates.get(signIdentity.id);
+        if (!certRec) {
+          throw new Error("Certificate record not found for selected identity.");
+        }
+        signCertDer = certRec.der;
+      }
+
       const opts: ProtectionOptions = {
         watermark: wmConfig,
         redactions,
@@ -217,13 +259,68 @@ export const StudioApp: React.FC = () => {
         scrubUnderlyingContent: scrubStreams,
       };
 
+      let outputBytes: Uint8Array;
+      let mimeType: string;
+
       if (protectFile.meta.kind === "pdf") {
         const res = await protectPdfDocument(protectFile.bytes, opts);
-        setProtectResult({ bytes: res.outputBytes, mimeType: "application/pdf" });
+        outputBytes = res.outputBytes;
+        mimeType = "application/pdf";
+
+        if (protectAlsoSign && signIdentity?.privateKey && signCertDer) {
+          const signedRes = await signPdfDocument(outputBytes, {
+            signerName: signIdentity.name,
+            privateKey: signIdentity.privateKey,
+            certificateDer: signCertDer,
+            reason: signReason,
+            visualSignature: {
+              pageNumber: 1,
+              x: 50,
+              y: 80,
+              width: signStyle === "custom" ? 275 : 220,
+              height: 68,
+              customImage:
+                signStyle === "custom" && signCustomImg
+                  ? { bytes: signCustomImg.bytes, kind: signCustomImg.kind }
+                  : undefined,
+            },
+          });
+          setProtectResult({
+            bytes: signedRes.signedBytes,
+            mimeType,
+            signed: true,
+            signerName: signIdentity.name,
+            signedAt: signedRes.signedAt,
+          });
+        } else {
+          setProtectResult({ bytes: outputBytes, mimeType, signed: false });
+        }
       } else if (["png", "jpeg", "webp"].includes(protectFile.meta.kind)) {
         const mime = `image/${protectFile.meta.kind}` as "image/png" | "image/jpeg" | "image/webp";
         const res = await protectImageDocument(protectFile.bytes, mime, opts);
-        setProtectResult({ bytes: res.outputBytes, mimeType: mime });
+        outputBytes = res.outputBytes;
+        mimeType = mime;
+
+        if (protectAlsoSign && signIdentity?.privateKey && signCertDer) {
+          const signedRes = await signImageDocument(outputBytes, {
+            signerName: signIdentity.name,
+            privateKey: signIdentity.privateKey,
+            certificateDer: signCertDer,
+            reason: signReason,
+            textMetadata: signImgTextMeta.trim() || undefined,
+            secureText: signImgSecureText.trim() || undefined,
+            secureTextPassword: signImgSecurePass.trim() || undefined,
+          });
+          setProtectResult({
+            bytes: signedRes.signedBytes,
+            mimeType,
+            signed: true,
+            signerName: signIdentity.name,
+            signedAt: signedRes.signedAt,
+          });
+        } else {
+          setProtectResult({ bytes: outputBytes, mimeType, signed: false });
+        }
       }
     } catch (err) {
       setProtectError(err instanceof Error ? err.message : String(err));
@@ -1195,6 +1292,245 @@ export const StudioApp: React.FC = () => {
                 </div>
               </details>
 
+              {/* Optional Checklist: Also Sign Document at Once */}
+              <div className="card" style={{ padding: "14px 18px" }}>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    cursor: "pointer",
+                    userSelect: "none",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                    <input
+                      type="checkbox"
+                      checked={protectAlsoSign}
+                      onChange={(e) => {
+                        setProtectAlsoSign(e.target.checked);
+                        setProtectResult(null);
+                      }}
+                      style={{ marginTop: 3, width: 16, height: 16, accentColor: "var(--color-accent)" }}
+                    />
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: "0.8125rem", color: "var(--color-primary)" }}>
+                        <FileCheck size={15} style={{ color: "var(--color-accent)" }} />
+                        <span>{t("protect.alsoSignLabel")}</span>
+                      </div>
+                      <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", marginTop: 2 }}>
+                        {t("protect.alsoSignDesc")}
+                      </div>
+                    </div>
+                  </div>
+                  {protectAlsoSign && (
+                    <span className="badge badge-success" style={{ flexShrink: 0 }}>
+                      {t("badge.active")}
+                    </span>
+                  )}
+                </label>
+
+                {protectAlsoSign && (
+                  <div
+                    style={{
+                      marginTop: 12,
+                      paddingTop: 12,
+                      borderTop: "1px solid var(--color-border)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                    }}
+                  >
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        {t("sign.selectIdentity")}
+                      </label>
+                      {identities.length > 0 ? (
+                        <select
+                          className="select"
+                          value={signSelectedIdentityId || identities[0]?.id || ""}
+                          onChange={(e) => setSignSelectedIdentityId(e.target.value)}
+                        >
+                          {identities.map((id) => (
+                            <option key={id.id} value={id.id}>
+                              {id.name} ({id.publicKeyFingerprint.slice(0, 12)}...)
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                          <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+                            {t("protect.quickCreateLabel")}
+                          </div>
+                          <div style={{ display: "flex", gap: 6 }}>
+                            <input
+                              type="text"
+                              className="input"
+                              value={quickProfileName}
+                              onChange={(e) => setQuickProfileName(e.target.value)}
+                              placeholder={t("keys.namePlaceholder")}
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-accent"
+                              style={{ flexShrink: 0 }}
+                              disabled={!quickProfileName.trim() || creatingId}
+                              onClick={handleQuickCreateProfileForProtect}
+                            >
+                              {creatingId ? t("keys.generating") : t("keys.generateBtn")}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                        {t("sign.reasonLabel")}
+                      </label>
+                      <input
+                        type="text"
+                        className="input"
+                        value={signReason}
+                        onChange={(e) => setSignReason(e.target.value)}
+                      />
+                    </div>
+
+                    {!protectFile || protectFile.meta.kind === "pdf" ? (
+                      <div>
+                        <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 6 }}>
+                          {t("sign.styleLabel")}
+                        </label>
+                        <div className="segmented-control" style={{ width: "100%", display: "flex", marginBottom: signStyle === "custom" ? 8 : 0 }}>
+                          <button
+                            type="button"
+                            className={`segmented-item ${signStyle === "default" ? "active" : ""}`}
+                            style={{ flex: 1 }}
+                            onClick={() => setSignStyle("default")}
+                          >
+                            {t("sign.styleDefault")}
+                          </button>
+                          <button
+                            type="button"
+                            className={`segmented-item ${signStyle === "custom" ? "active" : ""}`}
+                            style={{ flex: 1 }}
+                            onClick={() => setSignStyle("custom")}
+                          >
+                            {t("sign.styleCustom")}
+                          </button>
+                        </div>
+
+                        {signStyle === "custom" &&
+                          (!signCustomImg ? (
+                            <div
+                              className="dropzone"
+                              style={{ padding: "10px 12px" }}
+                              onClick={() => document.getElementById("protect-sign-custom-img-input")?.click()}
+                            >
+                              <input
+                                id="protect-sign-custom-img-input"
+                                type="file"
+                                accept=".png,.jpg,.jpeg,.webp"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleSignCustomImgSelect(f);
+                                  e.target.value = "";
+                                }}
+                                style={{ display: "none" }}
+                              />
+                              <div style={{ fontWeight: 600, fontSize: "0.75rem", color: "var(--color-text-main)" }}>
+                                {t("sign.customImgDrop")}
+                              </div>
+                            </div>
+                          ) : (
+                            <div
+                              style={{
+                                border: "1px solid var(--color-border)",
+                                borderRadius: "var(--radius-md)",
+                                padding: "6px 10px",
+                                backgroundColor: "var(--color-neutral-bg)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 8,
+                              }}
+                            >
+                              <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                                <img
+                                  src={signCustomImg.previewUrl}
+                                  alt="Signature preview"
+                                  style={{
+                                    height: 30,
+                                    maxWidth: 84,
+                                    objectFit: "contain",
+                                    backgroundColor: "rgba(255, 255, 255, 0.6)",
+                                    border: "1px solid var(--color-border)",
+                                    borderRadius: 4,
+                                    padding: 2,
+                                  }}
+                                />
+                                <span style={{ fontSize: "0.75rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  {signCustomImg.name}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                onClick={() => {
+                                  URL.revokeObjectURL(signCustomImg.previewUrl);
+                                  setSignCustomImg(null);
+                                }}
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+                          ))}
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <div>
+                          <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                            {t("sign.imgMetaLabel")}
+                          </label>
+                          <input
+                            type="text"
+                            className="input"
+                            value={signImgTextMeta}
+                            onChange={(e) => setSignImgTextMeta(e.target.value)}
+                            placeholder={t("sign.imgMetaPlaceholder")}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                            {t("sign.secureTextLabel")}
+                          </label>
+                          <input
+                            type="text"
+                            className="input"
+                            value={signImgSecureText}
+                            onChange={(e) => setSignImgSecureText(e.target.value)}
+                            placeholder={t("sign.secureTextPlaceholder")}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
+                            {t("sign.securePassLabel")}
+                          </label>
+                          <input
+                            type="password"
+                            className="input"
+                            value={signImgSecurePass}
+                            onChange={(e) => setSignImgSecurePass(e.target.value)}
+                            placeholder={t("sign.securePassPlaceholder")}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Action Error / Processing Alert */}
               {protectError && (
                 <div className="alert alert-danger">
@@ -1206,7 +1542,7 @@ export const StudioApp: React.FC = () => {
               {/* Apply Action Button */}
               <button
                 type="button"
-                className="btn btn-primary"
+                className={`btn ${protectAlsoSign ? "btn-accent" : "btn-primary"}`}
                 style={{ width: "100%", height: 42, fontSize: "0.875rem" }}
                 disabled={!protectFile || protectLoading}
                 onClick={handleApplyProtection}
@@ -1214,7 +1550,12 @@ export const StudioApp: React.FC = () => {
                 {protectLoading ? (
                   <>
                     <RefreshCw size={16} className="spin" />
-                    <span>{t("protect.processing")}</span>
+                    <span>{protectAlsoSign ? t("protect.processingAndSigning") : t("protect.processing")}</span>
+                  </>
+                ) : protectAlsoSign ? (
+                  <>
+                    <FileCheck size={16} />
+                    <span>{t("protect.applyAndSignBtn")}</span>
                   </>
                 ) : (
                   <>
@@ -1231,10 +1572,12 @@ export const StudioApp: React.FC = () => {
                     <CheckCircle size={20} style={{ color: "var(--color-success-text)", flexShrink: 0, marginTop: 2 }} />
                     <div>
                       <div style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-success-text)" }}>
-                        {t("protect.successTitle")}
+                        {protectResult.signed ? t("protect.successSignedTitle") : t("protect.successTitle")}
                       </div>
                       <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 2 }}>
-                        {t("protect.successDesc")}
+                        {protectResult.signed
+                          ? t("protect.successSignedDesc", { signer: protectResult.signerName || "" })
+                          : t("protect.successDesc")}
                       </div>
                     </div>
                   </div>
@@ -1247,12 +1590,13 @@ export const StudioApp: React.FC = () => {
                       onClick={() =>
                         downloadFile(
                           protectResult.bytes,
-                          `protected_${protectFile?.meta.name || "document"}`,
+                          `${protectResult.signed ? "protected_signed_" : "protected_"}${protectFile?.meta.name || "document"}`,
                           protectResult.mimeType
                         )
                       }
                     >
-                      <Download size={15} /> {t("protect.downloadBtn")}
+                      <Download size={15} />{" "}
+                      {protectResult.signed ? t("protect.downloadSignedBtn") : t("protect.downloadBtn")}
                     </button>
 
                     <button
@@ -1261,7 +1605,7 @@ export const StudioApp: React.FC = () => {
                       style={{ fontSize: "0.75rem" }}
                       onClick={() =>
                         handleCopy(
-                          `Digito Protection Receipt\nFile: ${protectFile?.meta.name}\nRedactions: ${redactions.length}\nTimestamp: ${new Date().toISOString()}\nLocal Sandbox: Verified`,
+                          `Digito Protection Receipt\nFile: ${protectFile?.meta.name}\nRedactions: ${redactions.length}\nSigned: ${protectResult.signed ? `Yes (${protectResult.signerName})` : "No"}\nTimestamp: ${protectResult.signedAt || new Date().toISOString()}\nLocal Sandbox: Verified`,
                           "receipt"
                         )
                       }
