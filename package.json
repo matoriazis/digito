@@ -1,0 +1,50 @@
+{
+  "name": "securedocs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Privacy-first Chrome Extension for identity-document protection, PDF digital signing, signature verification, and local file encryption",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "vitest run tests/e2e",
+    "audit": "npm audit --audit-level=high --omit=dev"
+  },
+  "dependencies": {
+    "@peculiar/asn1-cms": "^3.0.0",
+    "@peculiar/asn1-schema": "^3.0.0",
+    "@peculiar/asn1-x509": "^3.0.0",
+    "@peculiar/x509": "^3.1.0",
+    "dexie": "^4.0.11",
+    "hash-wasm": "^4.13.0",
+    "lucide-react": "^1.75.0",
+    "pako": "^3.0.3",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "pkijs": "^4.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.308",
+    "@types/node": "^22.13.9",
+    "@types/pako": "^2.0.4",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@typescript-eslint/eslint-plugin": "^8.25.0",
+    "@typescript-eslint/parser": "^8.25.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.21.0",
+    "eslint-plugin-react": "^7.37.4",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.7"
+  }
+}
