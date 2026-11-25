@@ -71,6 +71,10 @@ export interface PdfSignOptions {
     width: number;
     height: number;
     showSignerInfo?: boolean;
+    customImage?: {
+      bytes: Uint8Array;
+      kind: "png" | "jpeg" | "webp";
+    };
   };
 }
 

@@ -296,11 +296,45 @@ export const StudioApp: React.FC = () => {
     }
   };
 
+  const [signStyle, setSignStyle] = useState<"default" | "custom">("default");
+  const [signCustomImg, setSignCustomImg] = useState<{
+    bytes: Uint8Array;
+    kind: "png" | "jpeg" | "webp";
+    name: string;
+    previewUrl: string;
+  } | null>(null);
+
+  const handleSignCustomImgSelect = async (file: File) => {
+    setSignError(null);
+    try {
+      const ab = await file.arrayBuffer();
+      const bytes = new Uint8Array(ab);
+      const meta = await validateDocument(bytes, file.name);
+      if (!["png", "jpeg", "webp"].includes(meta.kind)) {
+        throw new Error("Please select a PNG, JPG, or WebP signature image.");
+      }
+      if (signCustomImg?.previewUrl) URL.revokeObjectURL(signCustomImg.previewUrl);
+      const previewUrl = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: `image/${meta.kind}` }));
+      setSignCustomImg({
+        bytes,
+        kind: meta.kind as "png" | "jpeg" | "webp",
+        name: file.name,
+        previewUrl,
+      });
+    } catch (err) {
+      setSignError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const handleExecuteSigning = async () => {
     if (!signFile) return;
     const identity = identities.find((i) => i.id === signSelectedIdentityId) || identities[0];
     if (!identity || !identity.privateKey) {
       setSignError("Please select or generate a signing identity first.");
+      return;
+    }
+    if (signStyle === "custom" && !signCustomImg) {
+      setSignError(t("sign.customImgMissing"));
       return;
     }
 
@@ -322,8 +356,12 @@ export const StudioApp: React.FC = () => {
           pageNumber: 1,
           x: 50,
           y: 80,
-          width: 220,
-          height: 65,
+          width: signStyle === "custom" ? 275 : 220,
+          height: 68,
+          customImage:
+            signStyle === "custom" && signCustomImg
+              ? { bytes: signCustomImg.bytes, kind: signCustomImg.kind }
+              : undefined,
         },
       });
 
@@ -1267,7 +1305,7 @@ export const StudioApp: React.FC = () => {
                   )}
                 </div>
 
-                <div style={{ marginBottom: 16 }}>
+                <div style={{ marginBottom: 14 }}>
                   <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>
                     {t("sign.reasonLabel")}
                   </label>
@@ -1277,6 +1315,101 @@ export const StudioApp: React.FC = () => {
                     value={signReason}
                     onChange={(e) => setSignReason(e.target.value)}
                   />
+                </div>
+
+                {/* Signature Appearance Mode: Default Digito vs Custom Image */}
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: 6 }}>
+                    {t("sign.styleLabel")}
+                  </label>
+                  <div className="segmented-control" style={{ width: "100%", display: "flex", marginBottom: signStyle === "custom" ? 10 : 0 }}>
+                    <button
+                      type="button"
+                      className={`segmented-item ${signStyle === "default" ? "active" : ""}`}
+                      style={{ flex: 1 }}
+                      onClick={() => setSignStyle("default")}
+                    >
+                      {t("sign.styleDefault")}
+                    </button>
+                    <button
+                      type="button"
+                      className={`segmented-item ${signStyle === "custom" ? "active" : ""}`}
+                      style={{ flex: 1 }}
+                      onClick={() => setSignStyle("custom")}
+                    >
+                      {t("sign.styleCustom")}
+                    </button>
+                  </div>
+
+                  {signStyle === "custom" && (
+                    !signCustomImg ? (
+                      <div
+                        className="dropzone"
+                        style={{ padding: "12px 14px" }}
+                        onClick={() => document.getElementById("sign-custom-img-input")?.click()}
+                      >
+                        <input
+                          id="sign-custom-img-input"
+                          type="file"
+                          accept=".png,.jpg,.jpeg,.webp"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleSignCustomImgSelect(f);
+                            e.target.value = "";
+                          }}
+                          style={{ display: "none" }}
+                        />
+                        <div style={{ fontWeight: 600, fontSize: "0.8125rem", color: "var(--color-text-main)" }}>
+                          {t("sign.customImgDrop")}
+                        </div>
+                        <div style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", marginTop: 2 }}>
+                          {t("sign.customImgHint")}
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          border: "1px solid var(--color-border)",
+                          borderRadius: "var(--radius-md)",
+                          padding: "8px 12px",
+                          backgroundColor: "var(--color-neutral-bg)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 10,
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                          <img
+                            src={signCustomImg.previewUrl}
+                            alt="Signature preview"
+                            style={{
+                              height: 36,
+                              maxWidth: 96,
+                              objectFit: "contain",
+                              backgroundColor: "#ffffff",
+                              border: "1px solid var(--color-border)",
+                              borderRadius: 4,
+                              padding: 2,
+                            }}
+                          />
+                          <div style={{ fontSize: "0.75rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {signCustomImg.name}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          onClick={() => {
+                            URL.revokeObjectURL(signCustomImg.previewUrl);
+                            setSignCustomImg(null);
+                          }}
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    )
+                  )}
                 </div>
 
                 {signError && <div className="alert alert-danger" style={{ marginBottom: 12 }}>{signError}</div>}

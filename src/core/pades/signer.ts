@@ -42,7 +42,7 @@ export async function signPdfDocument(
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-    const { x, y, width, height } = options.visualSignature;
+    const { x, y, width, height, customImage } = options.visualSignature;
     targetPage.drawRectangle({
       x,
       y,
@@ -50,41 +50,99 @@ export async function signPdfDocument(
       height,
       borderColor: rgb(0.15, 0.25, 0.55),
       borderWidth: 1,
-      color: rgb(0.97, 0.98, 1.0),
-      opacity: 0.95,
+      color: rgb(0.98, 0.99, 1.0),
+      opacity: 0.96,
     });
 
-    const textX = x + 8;
+    // Left navy accent bar
+    targetPage.drawRectangle({
+      x,
+      y,
+      width: 3.5,
+      height,
+      color: rgb(0.06, 0.09, 0.16),
+      opacity: 1,
+    });
+
+    let textX = x + 10;
+
+    if (customImage) {
+      let imgBytes = customImage.bytes;
+      let isPng = customImage.kind === "png";
+
+      if (customImage.kind === "webp" && typeof document !== "undefined" && typeof createImageBitmap !== "undefined") {
+        const blob = new Blob([customImage.bytes as unknown as BlobPart], { type: "image/webp" });
+        const bitmap = await createImageBitmap(blob);
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(bitmap, 0, 0);
+          const pngBlob = await new Promise<Blob>((resolve, reject) =>
+            canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG conversion failed."))), "image/png")
+          );
+          imgBytes = new Uint8Array(await pngBlob.arrayBuffer());
+          isPng = true;
+        }
+      }
+
+      const embeddedSig = isPng ? await pdfDoc.embedPng(imgBytes) : await pdfDoc.embedJpg(imgBytes);
+      const imgAreaW = Math.min(width * 0.4, 92);
+      const imgAreaH = height - 12;
+      const dims = embeddedSig.scale(1);
+      const scale = Math.min(imgAreaW / dims.width, imgAreaH / dims.height);
+      const drawW = dims.width * scale;
+      const drawH = dims.height * scale;
+
+      targetPage.drawImage(embeddedSig, {
+        x: x + 9 + (imgAreaW - drawW) / 2,
+        y: y + 6 + (imgAreaH - drawH) / 2,
+        width: drawW,
+        height: drawH,
+      });
+
+      textX = x + 14 + imgAreaW;
+    }
+
     targetPage.drawText("Digitally Signed by:", {
       x: textX,
-      y: y + height - 16,
-      size: 8,
+      y: y + height - 15,
+      size: 7.5,
       font,
-      color: rgb(0.3, 0.35, 0.4),
+      color: rgb(0.35, 0.4, 0.48),
     });
     targetPage.drawText(options.signerName, {
       x: textX,
-      y: y + height - 28,
-      size: 10,
+      y: y + height - 27,
+      size: 9.5,
       font: fontBold,
-      color: rgb(0.1, 0.2, 0.5),
+      color: rgb(0.06, 0.14, 0.36),
     });
     targetPage.drawText(`Date: ${dateIso.slice(0, 19).replace("T", " ")} UTC`, {
       x: textX,
-      y: y + height - 40,
-      size: 7.5,
+      y: y + height - 38,
+      size: 7,
       font,
-      color: rgb(0.3, 0.35, 0.4),
+      color: rgb(0.35, 0.4, 0.48),
     });
     if (options.reason) {
-      targetPage.drawText(`Reason: ${options.reason}`, {
+      const trimmedReason = options.reason.length > 36 ? options.reason.slice(0, 34) + "..." : options.reason;
+      targetPage.drawText(`Reason: ${trimmedReason}`, {
         x: textX,
-        y: y + height - 52,
-        size: 7.5,
+        y: y + height - 48,
+        size: 7,
         font,
-        color: rgb(0.3, 0.35, 0.4),
+        color: rgb(0.35, 0.4, 0.48),
       });
     }
+    targetPage.drawText("Secured with Digito", {
+      x: textX,
+      y: y + 6,
+      size: 6.5,
+      font: fontBold,
+      color: rgb(0.15, 0.39, 0.92),
+    });
   }
 
   // 3. Allocate placeholder hex string
