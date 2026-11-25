@@ -23,7 +23,7 @@ import {
   X,
   ExternalLink,
   HelpCircle,
-  Wrench,
+  LayoutGrid,
 } from "lucide-react";
 import { validateDocument, DocumentMetadata } from "../../core/validation/document-validator";
 import { protectPdfDocument, protectImageDocument } from "../../features/identity-protection/identity-engine";
@@ -621,6 +621,16 @@ export const StudioApp: React.FC = () => {
             <HelpCircle size={14} />
             <span>{t("howto.btnLabel")}</span>
           </button>
+
+          <button
+            type="button"
+            className={`btn ${activeTab === "security" ? "btn-primary" : "btn-secondary"}`}
+            style={{ height: 28, padding: "0 10px", fontSize: "0.75rem", gap: 5 }}
+            onClick={() => switchTab("security")}
+          >
+            <Shield size={14} />
+            <span>{t("nav.security")}</span>
+          </button>
         </div>
       </header>
 
@@ -651,13 +661,6 @@ export const StudioApp: React.FC = () => {
           </button>
           <button
             type="button"
-            className={`nav-item ${activeTab === "pdftools" ? "active" : ""}`}
-            onClick={() => switchTab("pdftools")}
-          >
-            <Wrench size={16} /> {t("nav.pdfTools")}
-          </button>
-          <button
-            type="button"
             className={`nav-item ${activeTab === "encrypt" ? "active" : ""}`}
             onClick={() => switchTab("encrypt")}
           >
@@ -672,10 +675,16 @@ export const StudioApp: React.FC = () => {
           </button>
           <button
             type="button"
-            className={`nav-item ${activeTab === "security" ? "active" : ""}`}
-            onClick={() => switchTab("security")}
+            className={`nav-item ${activeTab === "pdftools" ? "active" : ""}`}
+            style={{
+              marginLeft: "auto",
+              borderRadius: 8,
+              border: activeTab === "pdftools" ? undefined : "1px solid var(--color-border)",
+              background: activeTab === "pdftools" ? undefined : "rgba(255, 255, 255, 0.55)",
+            }}
+            onClick={() => switchTab("pdftools")}
           >
-            <Shield size={16} /> {t("nav.security")}
+            <LayoutGrid size={16} /> {t("nav.pdfTools")}
           </button>
         </nav>
 
