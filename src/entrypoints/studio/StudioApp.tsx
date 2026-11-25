@@ -57,6 +57,7 @@ import { downloadFile } from "../../shared/utils/download";
 import { DocumentViewer } from "../../shared/components/DocumentViewer";
 import { HowToModal } from "../../shared/components/HowToModal";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
+import { PsreLogo } from "../../shared/components/PsreLogo";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 import { PdfToolsPanel, PdfToolSubTab } from "./PdfToolsPanel";
 
@@ -2167,7 +2168,7 @@ export const StudioApp: React.FC = () => {
                 <h3 style={{ fontSize: "0.875rem", fontWeight: 700, margin: "0 0 8px 0" }}>
                   {t("keys.psreTitle")}
                 </h3>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {INDONESIAN_PSRE_PROVIDERS.slice(0, 4).map((p) => (
                     <div
                       key={p.id}
@@ -2175,17 +2176,21 @@ export const StudioApp: React.FC = () => {
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        padding: "6px 8px",
+                        gap: 10,
+                        padding: "8px 10px",
                         backgroundColor: "var(--color-neutral-bg)",
-                        borderRadius: "var(--radius-sm)",
+                        borderRadius: "var(--radius-md)",
                         fontSize: "0.75rem",
                       }}
                     >
-                      <div>
-                        <strong>{p.name}</strong>
-                        <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)" }}>{p.description}</div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                        <PsreLogo providerId={p.id} size={34} />
+                        <div style={{ minWidth: 0 }}>
+                          <strong>{p.name}</strong>
+                          <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)" }}>{p.description}</div>
+                        </div>
                       </div>
-                      <span className="badge badge-success">{t("badge.accreditedPsre")}</span>
+                      <span className="badge badge-success" style={{ flexShrink: 0 }}>{t("badge.accreditedPsre")}</span>
                     </div>
                   ))}
                 </div>
