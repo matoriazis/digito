@@ -46,11 +46,11 @@ import {
 } from "../../core/crypto/image-signing";
 import {
   createPersonalIdentity,
+  restoreIdentityFromBackup,
   listIdentities,
   deleteIdentity,
-  spkiToPem,
 } from "../../core/crypto/key-service";
-import { exportPortableKeyBackup, importPortableKeyBackup } from "../../core/crypto/key-backup";
+import { exportPortableKeyBackup } from "../../core/crypto/key-backup";
 import { INDONESIAN_PSRE_PROVIDERS } from "../../core/crypto/certificates";
 import { db, StoredIdentity } from "../../core/storage/db";
 import { downloadFile } from "../../shared/utils/download";
@@ -508,25 +508,55 @@ export const StudioApp: React.FC = () => {
   // TAB 5: IDENTITIES & BACKUP
   // ==========================================
   const [newIdentityName, setNewIdentityName] = useState("");
-  const [newIdentityOrg, setNewIdentityOrg] = useState("");
+  const [allowBackupKey, setAllowBackupKey] = useState(true);
   const [creatingId, setCreatingId] = useState(false);
+  const [backupMode, setBackupMode] = useState<"export" | "restore">("export");
   const [backupPass, setBackupPass] = useState("");
   const [backupIdentityId, setBackupIdentityId] = useState("");
   const [backupLoading, setBackupLoading] = useState(false);
   const [backupMsg, setBackupMsg] = useState<{ text: string; isError: boolean } | null>(null);
+  const [restoreFile, setRestoreFile] = useState<{ bytes: Uint8Array; name: string } | null>(null);
+  const [restorePass, setRestorePass] = useState("");
+
+  const selectedBackupIdentity = identities.find((i) => i.id === backupIdentityId) || null;
+  const isSelectedBackupLocked = Boolean(
+    selectedBackupIdentity && !selectedBackupIdentity.privateKey?.extractable
+  );
 
   const handleCreateIdentity = async () => {
     if (!newIdentityName.trim()) return;
     setCreatingId(true);
     try {
-      await createPersonalIdentity(newIdentityName.trim());
+      const created = await createPersonalIdentity(newIdentityName.trim(), {
+        extractable: allowBackupKey,
+      });
       setNewIdentityName("");
-      setNewIdentityOrg("");
       await refreshIdentities();
+      if (allowBackupKey) {
+        setBackupIdentityId(created.id);
+        setBackupMsg(null);
+      }
     } catch (err) {
       alert(`Failed to create identity: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setCreatingId(false);
+    }
+  };
+
+  const handleUpgradeToBackupReady = async (sourceName: string) => {
+    setBackupLoading(true);
+    setBackupMsg(null);
+    try {
+      const created = await createPersonalIdentity(sourceName, { extractable: true });
+      await refreshIdentities();
+      setBackupIdentityId(created.id);
+    } catch (err) {
+      setBackupMsg({
+        text: err instanceof Error ? err.message : String(err),
+        isError: true,
+      });
+    } finally {
+      setBackupLoading(false);
     }
   };
 
@@ -540,17 +570,51 @@ export const StudioApp: React.FC = () => {
         throw new Error("Identity or private key not found.");
       }
       if (!identity.privateKey.extractable) {
-        throw new Error("Device-bound keys are non-extractable and cannot be exported as .skey.");
+        throw new Error(t("keys.backupDeviceLockedNote"));
       }
+      const certRec = await db.certificates.get(identity.id);
       const bytes = await exportPortableKeyBackup(
         identity.privateKey,
-        { name: identity.name, fingerprint: identity.publicKeyFingerprint },
+        {
+          name: identity.name,
+          fingerprint: identity.publicKeyFingerprint,
+          certificateDer: certRec?.der,
+        },
         backupPass
       );
-      downloadFile(bytes, `identity_backup_${backupIdentityId.slice(0, 8)}.skey`, "application/octet-stream");
-      setBackupMsg({ text: "Portable key backup (.skey) downloaded successfully.", isError: false });
+      const safeSlug = identity.name.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 24) || "profile";
+      downloadFile(
+        bytes,
+        `${safeSlug}_${backupIdentityId.slice(0, 6)}.skey`,
+        "application/octet-stream"
+      );
+      setBackupPass("");
+      setBackupMsg({ text: t("keys.backupSuccess"), isError: false });
     } catch (err) {
-      setBackupMsg({ text: `Backup failed: ${err instanceof Error ? err.message : String(err)}`, isError: true });
+      setBackupMsg({ text: `${err instanceof Error ? err.message : String(err)}`, isError: true });
+    } finally {
+      setBackupLoading(false);
+    }
+  };
+
+  const handleRestoreBackup = async () => {
+    if (!restoreFile || !restorePass) return;
+    setBackupLoading(true);
+    setBackupMsg(null);
+    try {
+      const restored = await restoreIdentityFromBackup(restoreFile.bytes, restorePass);
+      await refreshIdentities();
+      setRestoreFile(null);
+      setRestorePass("");
+      setBackupMsg({
+        text: t("keys.restoreSuccess", { name: restored.name }),
+        isError: false,
+      });
+    } catch (err) {
+      setBackupMsg({
+        text: err instanceof Error ? err.message : String(err),
+        isError: true,
+      });
     } finally {
       setBackupLoading(false);
     }
@@ -2054,48 +2118,53 @@ export const StudioApp: React.FC = () => {
               </h2>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
-                {identities.map((id) => (
-                  <div
-                    key={id.id}
-                    style={{
-                      border: "1px solid var(--color-border)",
-                      borderRadius: "var(--radius-md)",
-                      padding: "10px 12px",
-                      backgroundColor: "rgba(255, 255, 255, 0.56)",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <strong>{id.name}</strong>
-                      <span className="badge badge-success">{t("badge.nonExtractable")}</span>
+                {identities.map((id) => {
+                  const isExportable = Boolean(id.privateKey?.extractable);
+                  return (
+                    <div
+                      key={id.id}
+                      style={{
+                        border: "1px solid var(--color-border)",
+                        borderRadius: "var(--radius-md)",
+                        padding: "10px 12px",
+                        backgroundColor: "rgba(255, 255, 255, 0.56)",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                        <strong>{id.name}</strong>
+                        <span className={`badge ${isExportable ? "badge-success" : "badge-neutral"}`}>
+                          {isExportable ? t("badge.backupReady") : t("badge.nonExtractable")}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "0.6875rem", fontFamily: "monospace", color: "var(--color-text-muted)", marginTop: 4 }}>
+                        SHA-256: {id.publicKeyFingerprint}
+                      </div>
+                      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ height: 26, fontSize: "0.6875rem" }}
+                          onClick={() => handleCopy(id.publicKeyFingerprint, `fp-${id.id}`)}
+                        >
+                          {copiedKey === `fp-${id.id}` ? <Check size={12} /> : <Copy size={12} />} {t("keys.copyFp")}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ height: 26, fontSize: "0.6875rem", color: "#dc2626" }}
+                          onClick={async () => {
+                            if (confirm(t("keys.deleteConfirm", { name: id.name }))) {
+                              await deleteIdentity(id.id);
+                              await refreshIdentities();
+                            }
+                          }}
+                        >
+                          <Trash2 size={12} /> {t("keys.delete")}
+                        </button>
+                      </div>
                     </div>
-                    <div style={{ fontSize: "0.6875rem", fontFamily: "monospace", color: "var(--color-text-muted)", marginTop: 4 }}>
-                      SHA-256: {id.publicKeyFingerprint}
-                    </div>
-                    <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        style={{ height: 26, fontSize: "0.6875rem" }}
-                        onClick={() => handleCopy(id.publicKeyFingerprint, `fp-${id.id}`)}
-                      >
-                        {copiedKey === `fp-${id.id}` ? <Check size={12} /> : <Copy size={12} />} {t("keys.copyFp")}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        style={{ height: 26, fontSize: "0.6875rem", color: "#dc2626" }}
-                        onClick={async () => {
-                          if (confirm(t("keys.deleteConfirm", { name: id.name }))) {
-                            await deleteIdentity(id.id);
-                            await refreshIdentities();
-                          }
-                        }}
-                      >
-                        <Trash2 size={12} /> {t("keys.delete")}
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Generate New Key Form */}
@@ -2103,7 +2172,7 @@ export const StudioApp: React.FC = () => {
                 <div style={{ fontWeight: 600, fontSize: "0.8125rem", marginBottom: 8 }}>
                   {t("keys.generateTitle")}
                 </div>
-                <div style={{ display: "flex", gap: 8 }}>
+                <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
                   <input
                     type="text"
                     className="input"
@@ -2114,63 +2183,206 @@ export const StudioApp: React.FC = () => {
                   <button
                     type="button"
                     className="btn btn-primary"
+                    style={{ flexShrink: 0 }}
                     disabled={!newIdentityName.trim() || creatingId}
                     onClick={handleCreateIdentity}
                   >
                     {creatingId ? t("keys.generating") : t("keys.generateBtn")}
                   </button>
                 </div>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: 8,
+                    cursor: "pointer",
+                    fontSize: "0.75rem",
+                    color: "var(--color-text-main)",
+                    userSelect: "none",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={allowBackupKey}
+                    onChange={(e) => setAllowBackupKey(e.target.checked)}
+                    style={{ marginTop: 2, accentColor: "var(--color-accent)" }}
+                  />
+                  <span>
+                    <strong style={{ fontWeight: 600 }}>{t("keys.allowBackupLabel")}</strong>
+                    <span style={{ display: "block", fontSize: "0.6875rem", color: "var(--color-text-subtle)", marginTop: 2 }}>
+                      {t("keys.allowBackupHint")}
+                    </span>
+                  </span>
+                </label>
               </div>
             </div>
 
             {/* Portable Backup & Indonesian PSrE Directory */}
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-              {/* Portable Backup */}
+              {/* Portable Backup & Restore */}
               <div className="card">
-                <h3 style={{ fontSize: "0.875rem", fontWeight: 700, margin: "0 0 8px 0" }}>
-                  {t("keys.backupTitle")}
-                </h3>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+                  <h3 style={{ fontSize: "0.875rem", fontWeight: 700, margin: 0 }}>
+                    {t("keys.backupTitle")}
+                  </h3>
+                  <div className="segmented-control">
+                    <button
+                      type="button"
+                      className={`segmented-item ${backupMode === "export" ? "active" : ""}`}
+                      onClick={() => {
+                        setBackupMode("export");
+                        setBackupMsg(null);
+                      }}
+                    >
+                      {t("keys.backupModeExport")}
+                    </button>
+                    <button
+                      type="button"
+                      className={`segmented-item ${backupMode === "restore" ? "active" : ""}`}
+                      onClick={() => {
+                        setBackupMode("restore");
+                        setBackupMsg(null);
+                      }}
+                    >
+                      {t("keys.backupModeRestore")}
+                    </button>
+                  </div>
+                </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginBottom: 12 }}>
                   {t("keys.backupDesc")}
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <select
-                    className="select"
-                    value={backupIdentityId}
-                    onChange={(e) => setBackupIdentityId(e.target.value)}
-                  >
-                    <option value="">{t("keys.backupSelectPlaceholder")}</option>
-                    {identities.map((id) => (
-                      <option key={id.id} value={id.id}>
-                        {id.name}
-                      </option>
-                    ))}
-                  </select>
+                {backupMode === "export" ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <select
+                      className="select"
+                      value={backupIdentityId}
+                      onChange={(e) => {
+                        setBackupIdentityId(e.target.value);
+                        setBackupMsg(null);
+                      }}
+                    >
+                      <option value="">{t("keys.backupSelectPlaceholder")}</option>
+                      {identities.map((id) => (
+                        <option key={id.id} value={id.id}>
+                          {id.name} ({id.privateKey?.extractable ? t("badge.backupReady") : t("badge.nonExtractable")})
+                        </option>
+                      ))}
+                    </select>
 
-                  <input
-                    type="password"
-                    className="input"
-                    value={backupPass}
-                    onChange={(e) => setBackupPass(e.target.value)}
-                    placeholder={t("keys.backupPassPlaceholder")}
-                  />
+                    {isSelectedBackupLocked && selectedBackupIdentity ? (
+                      <div className="alert alert-warning" style={{ flexDirection: "column", gap: 8 }}>
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                          <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                          <span>{t("keys.backupDeviceLockedNote")}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-accent"
+                          style={{ width: "100%", height: 34, fontSize: "0.75rem" }}
+                          disabled={backupLoading}
+                          onClick={() => handleUpgradeToBackupReady(selectedBackupIdentity.name)}
+                        >
+                          <Plus size={14} />
+                          {t("keys.createBackupReadyBtn", { name: selectedBackupIdentity.name })}
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <input
+                          type="password"
+                          className="input"
+                          value={backupPass}
+                          onChange={(e) => setBackupPass(e.target.value)}
+                          placeholder={t("keys.backupPassPlaceholder")}
+                        />
 
-                  {backupMsg && (
-                    <div className={`alert ${backupMsg.isError ? "alert-danger" : "alert-success"}`}>
-                      {backupMsg.text}
-                    </div>
-                  )}
+                        {backupMsg && (
+                          <div className={`alert ${backupMsg.isError ? "alert-danger" : "alert-success"}`}>
+                            {backupMsg.text}
+                          </div>
+                        )}
 
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    disabled={!backupIdentityId || !backupPass || backupLoading}
-                    onClick={handleExportBackup}
-                  >
-                    {backupLoading ? t("keys.exporting") : t("keys.exportBtn")}
-                  </button>
-                </div>
+                        <button
+                          type="button"
+                          className="btn btn-accent"
+                          disabled={!backupIdentityId || backupPass.length < 8 || backupLoading}
+                          onClick={handleExportBackup}
+                        >
+                          <Download size={14} />
+                          {backupLoading ? t("keys.exporting") : t("keys.exportBtn")}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {!restoreFile ? (
+                      <div
+                        className="dropzone"
+                        style={{ padding: "16px 12px" }}
+                        onClick={() => document.getElementById("restore-skey-input")?.click()}
+                      >
+                        <input
+                          id="restore-skey-input"
+                          type="file"
+                          accept=".skey"
+                          style={{ display: "none" }}
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              const ab = await f.arrayBuffer();
+                              setRestoreFile({ bytes: new Uint8Array(ab), name: f.name });
+                              setBackupMsg(null);
+                            }
+                          }}
+                        />
+                        <UploadCloud size={26} style={{ color: "var(--color-accent)", margin: "0 auto 6px" }} />
+                        <div style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{t("keys.restoreDrop")}</div>
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          border: "1px solid var(--color-border)",
+                          borderRadius: "var(--radius-md)",
+                          padding: "8px 12px",
+                          backgroundColor: "rgba(255, 255, 255, 0.56)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                        }}
+                      >
+                        <span style={{ fontWeight: 600, fontSize: "0.75rem" }}>{restoreFile.name}</span>
+                        <button type="button" className="btn-icon" onClick={() => setRestoreFile(null)}>
+                          <X size={14} />
+                        </button>
+                      </div>
+                    )}
+
+                    <input
+                      type="password"
+                      className="input"
+                      value={restorePass}
+                      onChange={(e) => setRestorePass(e.target.value)}
+                      placeholder={t("keys.restorePassPlaceholder")}
+                    />
+
+                    {backupMsg && (
+                      <div className={`alert ${backupMsg.isError ? "alert-danger" : "alert-success"}`}>
+                        {backupMsg.text}
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      className="btn btn-accent"
+                      disabled={!restoreFile || !restorePass || backupLoading}
+                      onClick={handleRestoreBackup}
+                    >
+                      {backupLoading ? t("keys.restoring") : t("keys.restoreBtn")}
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Indonesian PSrE Directory */}

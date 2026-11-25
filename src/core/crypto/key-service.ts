@@ -1,5 +1,6 @@
 import * as x509 from "@peculiar/x509";
 import { db, StoredIdentity } from "../storage/db";
+import { importPortableKeyBackup } from "./key-backup";
 
 export interface IdentitySummary {
   id: string;
@@ -41,18 +42,24 @@ export async function computePublicKeyFingerprint(spki: ArrayBuffer): Promise<st
 }
 
 /**
- * Generate a new device-bound ECDSA P-256 identity.
- * Private key is strictly non-extractable (extractable: false).
+ * Generate a new ECDSA P-256 signing identity.
+ * Supports either portable backup-ready keys (extractable: true)
+ * or strictly device-bound non-extractable keys (extractable: false).
  */
-export async function createPersonalIdentity(name: string): Promise<StoredIdentity> {
+export async function createPersonalIdentity(
+  name: string,
+  options?: { extractable?: boolean }
+): Promise<StoredIdentity> {
   if (!name || name.trim().length === 0) {
     throw new Error("Identity name is required.");
   }
 
-  // 1. Generate ECDSA P-256 keypair with non-extractable private key
+  const extractable = options?.extractable ?? false;
+
+  // 1. Generate ECDSA P-256 keypair
   const keyPair = await crypto.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" },
-    false, // extractable: false for device-bound identity
+    extractable,
     ["sign", "verify"]
   );
 
@@ -61,7 +68,6 @@ export async function createPersonalIdentity(name: string): Promise<StoredIdenti
   const fingerprint = await computePublicKeyFingerprint(spki);
 
   // 3. Generate self-signed certificate wrapper for PAdES compatibility
-  // Note: For self-signed personal identity, we generate the certificate
   const cert = await x509.X509CertificateGenerator.createSelfSigned({
     serialNumber: Date.now().toString(16),
     name: `CN=${name.trim()} (Digito Self-Managed)`,
@@ -100,6 +106,77 @@ export async function createPersonalIdentity(name: string): Promise<StoredIdenti
   });
 
   // 5. Store identity in IndexedDB with structured cloned CryptoKey
+  await db.identities.put(identityRecord);
+
+  return identityRecord;
+}
+
+/**
+ * Restore a complete signing identity (keypair + X.509 certificate) from an encrypted .skey backup.
+ */
+export async function restoreIdentityFromBackup(
+  backupBytes: Uint8Array,
+  passphrase: string
+): Promise<StoredIdentity> {
+  const restored = await importPortableKeyBackup(backupBytes, passphrase);
+  const fingerprint = await computePublicKeyFingerprint(restored.publicKeySpki);
+
+  let certRawData: ArrayBuffer;
+  let subjectSummary: string;
+  let issuerSummary: string;
+  let notBefore: number;
+  let notAfter: number;
+
+  if (restored.certificateDer) {
+    const parsedCert = new x509.X509Certificate(restored.certificateDer as unknown as BufferSource);
+    certRawData = parsedCert.rawData;
+    subjectSummary = parsedCert.subject;
+    issuerSummary = parsedCert.issuer;
+    notBefore = parsedCert.notBefore.getTime();
+    notAfter = parsedCert.notAfter.getTime();
+  } else {
+    const generatedCert = await x509.X509CertificateGenerator.createSelfSigned({
+      serialNumber: Date.now().toString(16),
+      name: `CN=${restored.header.identityName.trim()} (Digito Self-Managed)`,
+      notBefore: new Date(Date.now() - 3600000),
+      notAfter: new Date(Date.now() + 365 * 24 * 3600000),
+      signingAlgorithm: { name: "ECDSA", hash: "SHA-256" },
+      keys: {
+        publicKey: restored.publicKey,
+        privateKey: restored.privateKey,
+      },
+    });
+    certRawData = generatedCert.rawData;
+    subjectSummary = generatedCert.subject;
+    issuerSummary = generatedCert.issuer;
+    notBefore = generatedCert.notBefore.getTime();
+    notAfter = generatedCert.notAfter.getTime();
+  }
+
+  const identityId = crypto.randomUUID();
+  const identityRecord: StoredIdentity = {
+    id: identityId,
+    name: restored.header.identityName,
+    type: "personal",
+    algorithm: "ECDSA-P256-SHA256",
+    publicKeyFingerprint: fingerprint,
+    createdAt: Date.now(),
+    publicKey: restored.publicKey,
+    privateKey: restored.privateKey,
+    publicKeySpki: restored.publicKeySpki,
+  };
+
+  await db.certificates.put({
+    id: identityId,
+    der: certRawData,
+    subjectSummary,
+    issuerSummary,
+    fingerprint,
+    notBefore,
+    notAfter,
+    importedAt: Date.now(),
+  });
+
   await db.identities.put(identityRecord);
 
   return identityRecord;

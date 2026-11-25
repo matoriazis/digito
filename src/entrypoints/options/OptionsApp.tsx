@@ -15,13 +15,11 @@ import {
 import { db, StoredIdentity, StoredCertificate } from "../../core/storage/db";
 import {
   createPersonalIdentity,
+  restoreIdentityFromBackup,
   deleteIdentity,
   spkiToPem,
 } from "../../core/crypto/key-service";
-import {
-  exportPortableKeyBackup,
-  importPortableKeyBackup,
-} from "../../core/crypto/key-backup";
+import { exportPortableKeyBackup } from "../../core/crypto/key-backup";
 import {
   parseX509Certificate,
   storeCertificate,
@@ -38,6 +36,7 @@ export const OptionsApp: React.FC = () => {
   const [identities, setIdentities] = useState<StoredIdentity[]>([]);
   const [certificates, setCertificates] = useState<StoredCertificate[]>([]);
   const [newKeyName, setNewKeyName] = useState("");
+  const [allowBackupKey, setAllowBackupKey] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -62,10 +61,15 @@ export const OptionsApp: React.FC = () => {
 
   async function handleCreateKey() {
     if (!newKeyName.trim()) return;
+    setErrorMsg(null);
     try {
-      await createPersonalIdentity(newKeyName.trim());
+      await createPersonalIdentity(newKeyName.trim(), { extractable: allowBackupKey });
       setNewKeyName("");
-      setStatusMsg("Created device-bound ECDSA P-256 identity key.");
+      setStatusMsg(
+        allowBackupKey
+          ? "Created backup-ready ECDSA P-256 signing profile."
+          : "Created device-locked ECDSA P-256 signing profile."
+      );
       await refreshAll();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -109,9 +113,14 @@ export const OptionsApp: React.FC = () => {
     }
 
     try {
+      const certRec = await db.certificates.get(identity.id);
       const backupBytes = await exportPortableKeyBackup(
         identity.privateKey,
-        { name: identity.name, fingerprint: identity.publicKeyFingerprint },
+        {
+          name: identity.name,
+          fingerprint: identity.publicKeyFingerprint,
+          certificateDer: certRec?.der,
+        },
         backupPassphrase
       );
       const blob = new Blob([backupBytes as unknown as BlobPart], { type: "application/octet-stream" });
@@ -133,25 +142,14 @@ export const OptionsApp: React.FC = () => {
       setErrorMsg("Enter passphrase to decrypt the backup.");
       return;
     }
+    setErrorMsg(null);
     try {
       const arrayBuf = await file.arrayBuffer();
       const bytes = new Uint8Array(arrayBuf);
-      const result = await importPortableKeyBackup(bytes, restorePassphrase);
-
-      // Save imported identity into DB
-      const id = crypto.randomUUID();
-      await db.identities.put({
-        id,
-        name: `${result.header.identityName} (Restored)`,
-        type: "personal",
-        algorithm: "ECDSA-P256-SHA256",
-        publicKeyFingerprint: result.header.fingerprint,
-        createdAt: Date.now(),
-        privateKey: result.privateKey,
-      });
+      const restored = await restoreIdentityFromBackup(bytes, restorePassphrase);
 
       setRestorePassphrase("");
-      setStatusMsg("Portable identity successfully restored and saved to local storage.");
+      setStatusMsg(`Profile "${restored.name}" restored and ready to sign.`);
       await refreshAll();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Backup restoration failed.");
@@ -198,7 +196,7 @@ export const OptionsApp: React.FC = () => {
           Private keys are generated with W3C Web Crypto (`extractable: false`) and stored in IndexedDB structured cloning. They cannot be exported via scripts.
         </p>
 
-        <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
+        <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
           <input
             className="input"
             placeholder="New Identity Name (e.g. Work Signature Key)"
@@ -211,13 +209,32 @@ export const OptionsApp: React.FC = () => {
           </button>
         </div>
 
+        <label
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            fontSize: "0.75rem",
+            marginBottom: 20,
+            cursor: "pointer",
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={allowBackupKey}
+            onChange={(e) => setAllowBackupKey(e.target.checked)}
+            style={{ accentColor: "var(--color-accent)" }}
+          />
+          <span>{t("keys.allowBackupLabel")}</span>
+        </label>
+
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {identities.map((id) => (
             <div
               key={id.id}
               style={{
                 padding: "12px 16px",
-                borderRadius: 6,
+                borderRadius: 12,
                 border: "1px solid var(--color-border)",
                 backgroundColor: "rgba(255, 255, 255, 0.52)",
               }}
@@ -225,11 +242,23 @@ export const OptionsApp: React.FC = () => {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                 <div>
                   <strong>{id.name}</strong>
-                  <span className="badge badge-neutral" style={{ marginLeft: 8 }}>
-                    {id.algorithm}
+                  <span
+                    className={`badge ${id.privateKey?.extractable ? "badge-success" : "badge-neutral"}`}
+                    style={{ marginLeft: 8 }}
+                  >
+                    {id.privateKey?.extractable ? t("badge.backupReady") : t("badge.nonExtractable")}
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
+                  {id.privateKey?.extractable && (
+                    <button
+                      onClick={() => handleExportBackup(id)}
+                      className="btn btn-secondary"
+                      style={{ fontSize: "0.75rem", padding: "4px 8px" }}
+                    >
+                      <Lock size={12} /> Export .skey
+                    </button>
+                  )}
                   <button
                     onClick={() => handleExportPem(id)}
                     className="btn btn-secondary"

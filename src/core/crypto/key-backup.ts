@@ -5,6 +5,7 @@ export interface KeyBackupHeader {
   version: 1;
   identityName: string;
   fingerprint: string;
+  certificateDerB64?: string;
   salt: Uint8Array;
   nonce: Uint8Array;
   kdf: {
@@ -14,13 +15,30 @@ export interface KeyBackupHeader {
   };
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
 /**
  * Encrypt an exportable private key into an authenticated portable backup container (.skey).
  * Throws immediately if privateKey.extractable is false.
  */
 export async function exportPortableKeyBackup(
   privateKey: CryptoKey,
-  metadata: { name: string; fingerprint: string },
+  metadata: { name: string; fingerprint: string; certificateDer?: ArrayBuffer },
   passphrase: string
 ): Promise<Uint8Array> {
   if (!privateKey.extractable) {
@@ -64,11 +82,16 @@ export async function exportPortableKeyBackup(
     ["encrypt"]
   );
 
+  const certDerB64 = metadata.certificateDer
+    ? bytesToBase64(new Uint8Array(metadata.certificateDer))
+    : undefined;
+
   const headerJson = JSON.stringify({
     magic: "SKEY",
     version: 1,
     name: metadata.name,
     fingerprint: metadata.fingerprint,
+    ...(certDerB64 ? { certDerB64 } : {}),
     salt: Array.from(salt),
     nonce: Array.from(nonce),
     kdf: kdfParams,
@@ -102,7 +125,13 @@ export async function exportPortableKeyBackup(
 export async function importPortableKeyBackup(
   backupBytes: Uint8Array,
   passphrase: string
-): Promise<{ privateKey: CryptoKey; header: KeyBackupHeader }> {
+): Promise<{
+  privateKey: CryptoKey;
+  publicKey: CryptoKey;
+  publicKeySpki: ArrayBuffer;
+  certificateDer?: ArrayBuffer;
+  header: KeyBackupHeader;
+}> {
   if (backupBytes.length < 32) {
     throw new Error("Invalid backup: file too small.");
   }
@@ -189,13 +218,45 @@ export async function importPortableKeyBackup(
     ["sign"]
   );
 
+  // Derive matching public key from private key JWK coordinates
+  const privJwk = await crypto.subtle.exportKey("jwk", privateKey);
+  const pubJwk: JsonWebKey = {
+    kty: privJwk.kty,
+    crv: privJwk.crv,
+    x: privJwk.x,
+    y: privJwk.y,
+    ext: true,
+    key_ops: ["verify"],
+  };
+  const publicKey = await crypto.subtle.importKey(
+    "jwk",
+    pubJwk,
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["verify"]
+  );
+  const publicKeySpki = await crypto.subtle.exportKey("spki", publicKey);
+
+  let certificateDer: ArrayBuffer | undefined;
+  if (typeof parsed.certDerB64 === "string" && parsed.certDerB64.length > 0) {
+    const certBytes = base64ToBytes(parsed.certDerB64);
+    certificateDer = certBytes.buffer.slice(
+      certBytes.byteOffset,
+      certBytes.byteOffset + certBytes.byteLength
+    ) as ArrayBuffer;
+  }
+
   return {
     privateKey,
+    publicKey,
+    publicKeySpki,
+    certificateDer,
     header: {
       magic: "SKEY",
       version: 1,
       identityName: parsed.name,
       fingerprint: parsed.fingerprint,
+      ...(typeof parsed.certDerB64 === "string" ? { certificateDerB64: parsed.certDerB64 } : {}),
       salt,
       nonce,
       kdf: parsed.kdf,

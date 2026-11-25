@@ -103,4 +103,44 @@ describe("Key Backup & Recovery (Argon2id + AES-256-GCM)", () => {
       "Decryption failed: incorrect password or tampered backup file."
     );
   });
+
+  it("reconstructs matching publicKey, SPKI, and preserves embedded certificateDer", async () => {
+    const keyPair = await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"]
+    );
+    const originalSpki = new Uint8Array(await crypto.subtle.exportKey("spki", keyPair.publicKey));
+    const dummyCertDer = new Uint8Array([0x30, 0x82, 0x01, 0x0a, 0xaa, 0xbb, 0xcc]).buffer;
+
+    const backupBytes = await exportPortableKeyBackup(
+      keyPair.privateKey,
+      {
+        name: "Diana Backup",
+        fingerprint: "55:66:77",
+        certificateDer: dummyCertDer,
+      },
+      "SafeBackupPass99!"
+    );
+
+    const restored = await importPortableKeyBackup(backupBytes, "SafeBackupPass99!");
+    expect(new Uint8Array(restored.publicKeySpki)).toEqual(originalSpki);
+    expect(restored.certificateDer).toBeDefined();
+    expect(new Uint8Array(restored.certificateDer!)).toEqual(new Uint8Array(dummyCertDer));
+
+    // Verify signature using reconstructed publicKey
+    const payload = new TextEncoder().encode("PDF-ByteRange-Digest");
+    const sig = await crypto.subtle.sign(
+      { name: "ECDSA", hash: "SHA-256" },
+      restored.privateKey,
+      payload
+    );
+    const verified = await crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      restored.publicKey,
+      sig,
+      payload
+    );
+    expect(verified).toBe(true);
+  });
 });
