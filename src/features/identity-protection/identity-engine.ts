@@ -361,70 +361,44 @@ export async function protectImageDocument(
     }
     ctx.restore();
 
-    // Draw subtle transparent "Secured with Digito" stamp at bottom-right corner
+    // Draw ultra-subtle 10% opacity "Secured By [Digito Logo]" stamp at bottom-right corner
     ctx.save();
-    const badgeFontSize = Math.max(11, Math.min(26, Math.round(width * 0.022)));
-    const padX = Math.round(badgeFontSize * 0.75);
-    const padY = Math.round(badgeFontSize * 0.42);
-    const margin = Math.max(10, Math.round(width * 0.02));
-    const iconSize = Math.round(badgeFontSize * 0.95);
+    ctx.globalAlpha = 0.1;
+    const badgeFontSize = Math.max(12, Math.min(28, Math.round(width * 0.022)));
+    const logoSize = Math.round(badgeFontSize * 1.45);
     const gap = Math.round(badgeFontSize * 0.45);
-    const badgeLabel = "Secured with Digito";
+    const margin = Math.max(12, Math.round(width * 0.022));
+    const badgeLabel = "Secured By";
 
     ctx.font = `600 ${badgeFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     const textMetrics = ctx.measureText(badgeLabel);
-    const boxW = padX * 2 + iconSize + gap + textMetrics.width;
-    const boxH = padY * 2 + badgeFontSize;
-    const boxX = Math.max(margin, width - boxW - margin);
-    const boxY = Math.max(margin, height - boxH - margin);
-    const radius = Math.round(boxH / 2);
+    const totalW = textMetrics.width + gap + logoSize;
+    const startX = Math.max(margin, width - totalW - margin);
+    const centerY = Math.max(margin + logoSize / 2, height - margin - logoSize / 2);
 
-    // Translucent dark-navy pill background
-    ctx.globalAlpha = 0.52;
+    // Draw "Secured By" text
     ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.moveTo(boxX + radius, boxY);
-    ctx.lineTo(boxX + boxW - radius, boxY);
-    ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + radius);
-    ctx.lineTo(boxX + boxW, boxY + boxH - radius);
-    ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - radius, boxY + boxH);
-    ctx.lineTo(boxX + radius, boxY + boxH);
-    ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - radius);
-    ctx.lineTo(boxX, boxY + radius);
-    ctx.quadraticCurveTo(boxX, boxY, boxX + radius, boxY);
-    ctx.closePath();
-    ctx.fill();
-
-    // Subtle crisp border
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-    ctx.lineWidth = Math.max(1, Math.round(badgeFontSize * 0.07));
-    ctx.stroke();
-
-    // Mini padlock icon + label
-    ctx.globalAlpha = 0.78;
-    const lockX = boxX + padX;
-    const lockY = boxY + (boxH - iconSize) / 2;
-    const bodyW = iconSize * 0.76;
-    const bodyH = iconSize * 0.54;
-    const bodyX = lockX + (iconSize - bodyW) / 2;
-    const bodyY = lockY + iconSize * 0.42;
-
-    // Shackle
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = Math.max(1.4, iconSize * 0.14);
-    ctx.beginPath();
-    ctx.arc(lockX + iconSize / 2, bodyY, bodyW * 0.3, Math.PI, 0);
-    ctx.stroke();
-
-    // Lock body
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(bodyX, bodyY, bodyW, bodyH);
-
-    // Text
-    ctx.fillStyle = "#ffffff";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(badgeLabel, lockX + iconSize + gap, boxY + boxH / 2 + 0.5);
+    ctx.fillText(badgeLabel, startX, centerY);
+
+    // Draw Digito Logo (D + Padlock SVG) next to text
+    const logoX = startX + textMetrics.width + gap;
+    const logoY = centerY - logoSize / 2;
+    try {
+      const logoSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="${logoSize}" height="${logoSize}" fill="none"><rect x="4" y="4" width="120" height="120" rx="28" fill="#0f172a"/><path d="M34 30C34 27.79 35.79 26 38 26H62C83.54 26 98 40.46 98 62C98 83.54 83.54 98 62 98H38C35.79 98 34 96.21 34 94V30ZM50 41V83H61.5C74.2 83 82 74.6 82 62C82 49.4 74.2 41 61.5 41H50Z" fill="#ffffff"/><circle cx="88" cy="88" r="21" fill="#0f172a"/><circle cx="88" cy="88" r="16.5" fill="#2563eb"/><path d="M83.2 86V82.5C83.2 79.85 85.35 77.7 88 77.7C90.65 77.7 92.8 79.85 92.8 82.5V86" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/><rect x="80.5" y="85.5" width="15" height="11.5" rx="3" fill="#ffffff"/><circle cx="88" cy="91.2" r="1.7" fill="#2563eb"/></svg>`;
+      const svgBlob = new Blob([logoSvg], { type: "image/svg+xml" });
+      const logoBitmap = await createImageBitmap(svgBlob);
+      ctx.drawImage(logoBitmap, logoX, logoY, logoSize, logoSize);
+    } catch {
+      // Fallback: draw compact D mark directly
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(logoX, logoY, logoSize, logoSize);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `700 ${Math.round(logoSize * 0.68)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("D", logoX + logoSize / 2, centerY + 1);
+    }
     ctx.restore();
 
     appliedWatermark = true;

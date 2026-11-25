@@ -9,12 +9,12 @@ import {
   EyeOff,
   FileText,
   ShieldAlert,
-  Lock,
 } from "lucide-react";
 import { pdfjsLib } from "../../core/pdf/pdfjs-init";
 import { RedactionBox, WatermarkConfig } from "../../features/identity-protection/types";
 import { buildWatermarkString } from "../../features/identity-protection/identity-engine";
 import { useI18n } from "../i18n/useI18n";
+import { DigitoLogo } from "./DigitoLogo";
 
 interface DocumentViewerProps {
   bytes: Uint8Array | null;
@@ -377,13 +377,10 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                           bottom: 12,
                           display: "inline-flex",
                           alignItems: "center",
-                          gap: 5,
-                          padding: "4px 10px",
-                          borderRadius: 9999,
-                          backgroundColor: "rgba(15, 23, 42, 0.52)",
-                          border: "1px solid rgba(255, 255, 255, 0.35)",
-                          color: "rgba(255, 255, 255, 0.82)",
-                          fontSize: `${Math.max(10, Math.round(12 * zoom))}px`,
+                          gap: 6,
+                          opacity: 0.1,
+                          color: "#0f172a",
+                          fontSize: `${Math.max(11, Math.round(13 * zoom))}px`,
                           fontWeight: 600,
                           letterSpacing: "0.01em",
                           userSelect: "none",
@@ -391,8 +388,8 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                           zIndex: 3,
                         }}
                       >
-                        <Lock size={Math.max(10, Math.round(12 * zoom))} style={{ color: "#38bdf8" }} />
-                        <span>Secured with Digito</span>
+                        <span>Secured By</span>
+                        <DigitoLogo size={Math.max(16, Math.round(20 * zoom))} />
                       </div>
                     )}
                   </>
