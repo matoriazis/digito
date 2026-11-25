@@ -60,12 +60,13 @@ export const DigitoLogo: React.FC<DigitoLogoProps> = ({ size = 32 }) => {
       <circle cx="88" cy="88" r="21" fill="#0f172a" />
       <circle cx="88" cy="88" r="16.5" fill={`url(#${accentId})`} />
       <path
-        d="M80.5 88.2L85.6 93.3L95.8 83"
+        d="M83.2 86V82.5C83.2 79.85 85.35 77.7 88 77.7C90.65 77.7 92.8 79.85 92.8 82.5V86"
         stroke="#ffffff"
-        strokeWidth="4.4"
+        strokeWidth="2.8"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
+      <rect x="80.5" y="85.5" width="15" height="11.5" rx="3" fill="#ffffff" />
+      <circle cx="88" cy="91.2" r="1.7" fill="#2563eb" />
     </svg>
   );
 };
