@@ -12,6 +12,7 @@ import {
   Layers,
   Mail,
   ChevronRight,
+  ArrowLeftRight,
 } from "lucide-react";
 import { db } from "../../core/storage/db";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
@@ -68,25 +69,25 @@ export const PopupApp: React.FC = () => {
   ];
 
   return (
-    <div style={{ width: 360, boxSizing: "border-box", padding: 14, background: "transparent" }}>
+    <div style={{ width: 360, boxSizing: "border-box", padding: "12px 14px", background: "transparent" }}>
       {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-        <DigitoLogo size={36} />
+      <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 10 }}>
+        <DigitoLogo size={32} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.2, color: "var(--color-primary)" }}>
+          <div style={{ fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.15, color: "var(--color-primary)" }}>
             Digito
           </div>
           <div style={{ ...ellipsis, fontSize: "0.6875rem", color: "var(--color-text-subtle)", fontWeight: 500 }}>
             {t("app.popupSubtitle")}
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0 }}>
           <LanguageToggle locale={locale} setLocale={setLocale} />
           <button type="button" className="btn-icon" onClick={() => openStudio("howto")} title={t("howto.btnTooltip")}>
-            <HelpCircle size={16} />
+            <HelpCircle size={15} />
           </button>
           <button type="button" className="btn-icon" onClick={openOptions} title={t("popup.settingsTooltip")}>
-            <Settings size={16} />
+            <Settings size={15} />
           </button>
         </div>
       </div>
@@ -95,14 +96,14 @@ export const PopupApp: React.FC = () => {
       <button
         onClick={() => openStudio("protect")}
         className="btn btn-accent"
-        style={{ width: "100%", height: 40, borderRadius: 12, marginBottom: 10 }}
+        style={{ width: "100%", height: 38, borderRadius: 12, marginBottom: 8 }}
       >
-        <ExternalLink size={15} />
+        <ExternalLink size={14} />
         <span style={ellipsis}>{t("popup.openStudio")}</span>
       </button>
 
       {/* Tiles */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 7, marginBottom: 8 }}>
         {tiles.map((tile) => (
           <button
             key={tile.tab}
@@ -111,9 +112,9 @@ export const PopupApp: React.FC = () => {
             className="btn btn-secondary"
             style={{
               height: "auto",
-              minHeight: 54,
+              minHeight: 52,
               borderRadius: 12,
-              padding: "8px 10px",
+              padding: "7px 9px",
               justifyContent: "flex-start",
               alignItems: "center",
               gap: 8,
@@ -148,6 +149,71 @@ export const PopupApp: React.FC = () => {
         ))}
       </div>
 
+      {/* Upcoming Release: Converter */}
+      <button
+        type="button"
+        onClick={() => openStudio("converter")}
+        className="btn-secondary"
+        style={{
+          width: "100%",
+          display: "flex",
+          alignItems: "center",
+          gap: 9,
+          padding: "7px 9px",
+          marginBottom: 8,
+          borderRadius: 12,
+          border: "1px dashed rgba(0, 113, 227, 0.45)",
+          background: "linear-gradient(135deg, rgba(238, 246, 255, 0.85) 0%, rgba(245, 248, 255, 0.75) 100%)",
+          cursor: "pointer",
+          textAlign: "left",
+          fontFamily: "inherit",
+          minWidth: 0,
+          boxShadow: "none",
+        }}
+      >
+        <span
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 8,
+            flexShrink: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "var(--color-accent)",
+            background: "rgba(0, 113, 227, 0.12)",
+          }}
+        >
+          <ArrowLeftRight size={14} />
+        </span>
+        <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+            <span style={{ ...ellipsis, fontSize: "0.75rem", fontWeight: 700, color: "var(--color-primary)" }}>
+              {t("converter.popupBannerTitle")}
+            </span>
+            <span
+              style={{
+                fontSize: "0.5625rem",
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.03em",
+                padding: "1px 5px",
+                borderRadius: 999,
+                background: "rgba(0, 113, 227, 0.15)",
+                color: "var(--color-accent)",
+                flexShrink: 0,
+              }}
+            >
+              {t("converter.soonBadge")}
+            </span>
+          </span>
+          <span style={{ ...ellipsis, fontSize: "0.625rem", color: "var(--color-text-muted)" }}>
+            {t("converter.popupBannerSub")}
+          </span>
+        </span>
+        <ChevronRight size={13} style={{ color: "var(--color-accent)", flexShrink: 0 }} />
+      </button>
+
       {/* Profile Row */}
       <button
         type="button"
@@ -157,7 +223,7 @@ export const PopupApp: React.FC = () => {
           display: "flex",
           alignItems: "center",
           gap: 8,
-          padding: "8px 10px",
+          padding: "7px 9px",
           borderRadius: 12,
           border: "1px solid var(--color-border)",
           background: "rgba(255, 255, 255, 0.5)",
@@ -187,7 +253,7 @@ export const PopupApp: React.FC = () => {
       {/* Footer */}
       <div
         style={{
-          marginTop: 10,
+          marginTop: 9,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",

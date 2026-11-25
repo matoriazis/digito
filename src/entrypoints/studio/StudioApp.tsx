@@ -80,7 +80,7 @@ export const StudioApp: React.FC = () => {
       setHowToOpen(true);
     } else if (hash === "feedback") {
       setFeedbackOpen(true);
-    } else if (["compress", "merge", "split", "rotate", "img2pdf"].includes(hash)) {
+    } else if (["compress", "merge", "split", "rotate", "img2pdf", "converter"].includes(hash)) {
       setActiveTab("pdftools");
       setPdfToolSubTab(hash as PdfToolSubTab);
     } else if (["protect", "sign", "verify", "pdftools", "encrypt", "identities", "security"].includes(hash)) {

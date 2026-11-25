@@ -11,6 +11,13 @@ import {
   ArrowUp,
   ArrowDown,
   Trash2,
+  ArrowLeftRight,
+  FileText,
+  FileSpreadsheet,
+  Presentation,
+  Files,
+  Shield,
+  Mail,
 } from "lucide-react";
 import { validateDocument, DocumentMetadata } from "../../core/validation/document-validator";
 import {
@@ -30,7 +37,7 @@ import { downloadFile } from "../../shared/utils/download";
 import { DocumentViewer } from "../../shared/components/DocumentViewer";
 import { useI18n } from "../../shared/i18n/useI18n";
 
-export type PdfToolSubTab = "compress" | "merge" | "split" | "rotate" | "img2pdf";
+export type PdfToolSubTab = "compress" | "merge" | "split" | "rotate" | "img2pdf" | "converter";
 
 interface PdfToolsPanelProps {
   initialSubTab?: PdfToolSubTab;
@@ -317,6 +324,7 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
             { id: "split", icon: <Scissors size={15} />, label: t("split.tab") },
             { id: "rotate", icon: <RotateCw size={15} />, label: t("rotate.tab") },
             { id: "img2pdf", icon: <ImageIcon size={15} />, label: t("img2pdf.tab") },
+            { id: "converter", icon: <ArrowLeftRight size={15} />, label: t("converter.tab") },
           ] as const
         ).map((item) => (
           <button
@@ -332,6 +340,22 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
           >
             {item.icon}
             <span>{item.label}</span>
+            {item.id === "converter" && (
+              <span
+                style={{
+                  fontSize: "0.5625rem",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                  padding: "2px 6px",
+                  borderRadius: 999,
+                  background: subTab === "converter" ? "rgba(255,255,255,0.28)" : "rgba(0,113,227,0.12)",
+                  color: subTab === "converter" ? "#fff" : "var(--color-accent)",
+                }}
+              >
+                {t("converter.soonBadge")}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -1172,6 +1196,69 @@ export const PdfToolsPanel: React.FC<PdfToolsPanelProps> = ({ initialSubTab = "c
             showProtectedOverlay={false}
             height="580px"
           />
+        </div>
+      )}
+      {/* 6. CONVERTER (UPCOMING RELEASE) */}
+      {subTab === "converter" && (
+        <div className="card" style={{ padding: "clamp(16px, 3vw, 28px)" }}>
+          <span className="badge badge-neutral" style={{ color: "var(--color-accent)", marginBottom: 10 }}>
+            {t("converter.upcomingPill")}
+          </span>
+          <h2 style={{ fontSize: "1.0625rem", fontWeight: 700, margin: "0 0 6px 0", color: "var(--color-primary)", display: "flex", alignItems: "center", gap: 8 }}>
+            <ArrowLeftRight size={18} style={{ color: "var(--color-accent)", flexShrink: 0 }} />
+            {t("converter.title")}
+          </h2>
+          <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", lineHeight: 1.6, margin: "0 0 16px 0", maxWidth: 720 }}>
+            {t("converter.desc")}
+          </p>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginBottom: 16 }}>
+            {(
+              [
+                { icon: <FileText size={18} />, title: t("converter.wordTitle"), desc: t("converter.wordDesc"), color: "#2b579a" },
+                { icon: <FileSpreadsheet size={18} />, title: t("converter.excelTitle"), desc: t("converter.excelDesc"), color: "#217346" },
+                { icon: <Presentation size={18} />, title: t("converter.pptTitle"), desc: t("converter.pptDesc"), color: "#d24726" },
+                { icon: <Files size={18} />, title: t("converter.otherTitle"), desc: t("converter.otherDesc"), color: "var(--color-accent)" },
+              ]
+            ).map((f) => (
+              <div
+                key={f.title}
+                style={{
+                  padding: 14,
+                  borderRadius: 14,
+                  border: "1px solid rgba(255,255,255,0.8)",
+                  background: "rgba(255,255,255,0.55)",
+                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.9)",
+                  opacity: 0.92,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: "0.8125rem", color: "var(--color-text-main)" }}>
+                    <span style={{ color: f.color, display: "flex" }}>{f.icon}</span>
+                    {f.title}
+                  </span>
+                  <span style={{ fontSize: "0.5625rem", fontWeight: 700, textTransform: "uppercase", padding: "2px 6px", borderRadius: 999, background: "rgba(0,113,227,0.1)", color: "var(--color-accent)" }}>
+                    {t("converter.soonBadge")}
+                  </span>
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", lineHeight: 1.5 }}>{f.desc}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="alert alert-info" style={{ marginBottom: 14 }}>
+            <Shield size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>{t("converter.privacyPromise")}</span>
+          </div>
+
+          <a
+            href="mailto:contact@mattoworks.com?subject=%5BDigito%20Feature%20Request%5D%20Converter%20format"
+            className="btn btn-secondary"
+            style={{ textDecoration: "none" }}
+          >
+            <Mail size={14} />
+            {t("converter.requestFormatBtn")}
+          </a>
         </div>
       )}
     </div>
