@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Shield, FileCheck, Lock, Key, ExternalLink, ShieldAlert, Eye, Settings, HelpCircle } from "lucide-react";
+import { Shield, FileCheck, Lock, Key, ExternalLink, ShieldAlert, Eye, Settings, HelpCircle, Minimize2, Layers } from "lucide-react";
 import { db } from "../../core/storage/db";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
@@ -133,6 +133,30 @@ export const PopupApp: React.FC = () => {
             {t("popup.encryptTitle")}
           </div>
           <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.encryptSub")}</span>
+        </button>
+
+        <button
+          onClick={() => openStudio("compress")}
+          className="btn btn-secondary"
+          style={{ height: 42, flexDirection: "column", gap: 2, padding: "4px 8px", fontSize: "0.6875rem" }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
+            <Minimize2 size={14} style={{ color: "var(--color-accent)" }} />
+            {t("popup.compressTitle")}
+          </div>
+          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.compressSub")}</span>
+        </button>
+
+        <button
+          onClick={() => openStudio("merge")}
+          className="btn btn-secondary"
+          style={{ height: 42, flexDirection: "column", gap: 2, padding: "4px 8px", fontSize: "0.6875rem" }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600, color: "var(--color-text-main)" }}>
+            <Layers size={14} style={{ color: "var(--color-accent)" }} />
+            {t("popup.mergeTitle")}
+          </div>
+          <span style={{ color: "var(--color-text-subtle)", fontSize: "0.625rem" }}>{t("popup.mergeSub")}</span>
         </button>
       </div>
 

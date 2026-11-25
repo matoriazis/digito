@@ -23,6 +23,10 @@ import {
   X,
   ExternalLink,
   HelpCircle,
+  Minimize2,
+  Layers,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { validateDocument, DocumentMetadata } from "../../core/validation/document-validator";
 import { protectPdfDocument, protectImageDocument } from "../../features/identity-protection/identity-engine";
@@ -50,8 +54,15 @@ import { DocumentViewer } from "../../shared/components/DocumentViewer";
 import { HowToModal } from "../../shared/components/HowToModal";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
+import {
+  compressPdfDocument,
+  mergePdfDocuments,
+  CompressionLevel,
+  CompressPdfResult,
+  MergePdfResult,
+} from "../../features/pdf-tools/pdf-tools-engine";
 
-type StudioTab = "protect" | "sign" | "verify" | "encrypt" | "identities" | "security";
+type StudioTab = "protect" | "sign" | "verify" | "compress" | "merge" | "encrypt" | "identities" | "security";
 
 export const StudioApp: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
@@ -63,7 +74,7 @@ export const StudioApp: React.FC = () => {
     const hash = window.location.hash.replace("#", "");
     if (hash === "howto") {
       setHowToOpen(true);
-    } else if (["protect", "sign", "verify", "encrypt", "identities", "security"].includes(hash)) {
+    } else if (["protect", "sign", "verify", "compress", "merge", "encrypt", "identities", "security"].includes(hash)) {
       setActiveTab(hash as StudioTab);
     }
   }, []);
@@ -461,6 +472,121 @@ export const StudioApp: React.FC = () => {
     }
   };
 
+  // ==========================================
+  // TAB: MINIMIZE / COMPRESS PDF
+  // ==========================================
+  const [compressFile, setCompressFile] = useState<{ bytes: Uint8Array; meta: DocumentMetadata } | null>(null);
+  const [compressLevel, setCompressLevel] = useState<CompressionLevel>("balanced");
+  const [compressStripMeta, setCompressStripMeta] = useState(true);
+  const [compressLoading, setCompressLoading] = useState(false);
+  const [compressResult, setCompressResult] = useState<CompressPdfResult | null>(null);
+  const [compressError, setCompressError] = useState<string | null>(null);
+
+  const processCompressFileInput = async (file: File) => {
+    setCompressLoading(true);
+    setCompressError(null);
+    setCompressResult(null);
+    try {
+      const ab = await file.arrayBuffer();
+      const bytes = new Uint8Array(ab);
+      const meta = await validateDocument(bytes, file.name);
+      if (meta.kind !== "pdf") {
+        throw new Error("Please select a PDF file.");
+      }
+      setCompressFile({ bytes, meta });
+    } catch (err) {
+      setCompressError(err instanceof Error ? err.message : String(err));
+      setCompressFile(null);
+    } finally {
+      setCompressLoading(false);
+    }
+  };
+
+  const handleRunCompress = async () => {
+    if (!compressFile) return;
+    setCompressLoading(true);
+    setCompressError(null);
+    try {
+      const res = await compressPdfDocument(compressFile.bytes, {
+        level: compressLevel,
+        stripMetadata: compressStripMeta,
+      });
+      setCompressResult(res);
+    } catch (err) {
+      setCompressError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCompressLoading(false);
+    }
+  };
+
+  // ==========================================
+  // TAB: MERGE PDF
+  // ==========================================
+  const [mergeFiles, setMergeFiles] = useState<Array<{ id: string; bytes: Uint8Array; meta: DocumentMetadata }>>([]);
+  const [mergePreviewIdx, setMergePreviewIdx] = useState<number>(0);
+  const [mergeStripMeta, setMergeStripMeta] = useState(true);
+  const [mergeLoading, setMergeLoading] = useState(false);
+  const [mergeResult, setMergeResult] = useState<MergePdfResult | null>(null);
+  const [mergeError, setMergeError] = useState<string | null>(null);
+
+  const handleAddMergeFiles = async (fileList: FileList | File[]) => {
+    setMergeError(null);
+    setMergeResult(null);
+    const added: Array<{ id: string; bytes: Uint8Array; meta: DocumentMetadata }> = [];
+
+    for (const file of Array.from(fileList)) {
+      try {
+        const ab = await file.arrayBuffer();
+        const bytes = new Uint8Array(ab);
+        const meta = await validateDocument(bytes, file.name);
+        if (meta.kind !== "pdf") {
+          throw new Error(`"${file.name}" is not a valid PDF file.`);
+        }
+        added.push({ id: crypto.randomUUID(), bytes, meta });
+      } catch (err) {
+        setMergeError(err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    if (added.length > 0) {
+      setMergeFiles((prev) => [...prev, ...added]);
+    }
+  };
+
+  const moveMergeFile = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= mergeFiles.length) return;
+    const copy = [...mergeFiles];
+    const [item] = copy.splice(index, 1);
+    copy.splice(target, 0, item);
+    setMergeFiles(copy);
+    setMergeResult(null);
+    setMergePreviewIdx(target);
+  };
+
+  const removeMergeFile = (id: string) => {
+    setMergeFiles((prev) => prev.filter((f) => f.id !== id));
+    setMergeResult(null);
+    setMergePreviewIdx(0);
+  };
+
+  const handleRunMerge = async () => {
+    if (mergeFiles.length < 2) return;
+    setMergeLoading(true);
+    setMergeError(null);
+    try {
+      const res = await mergePdfDocuments(
+        mergeFiles.map((f) => ({ name: f.meta.name, bytes: f.bytes })),
+        mergeStripMeta
+      );
+      setMergeResult(res);
+    } catch (err) {
+      setMergeError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setMergeLoading(false);
+    }
+  };
+
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "var(--color-background)", display: "flex", flexDirection: "column" }}>
       {/* Compact Header */}
@@ -554,6 +680,20 @@ export const StudioApp: React.FC = () => {
             onClick={() => switchTab("verify")}
           >
             <Eye size={16} /> {t("nav.verify")}
+          </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "compress" ? "active" : ""}`}
+            onClick={() => switchTab("compress")}
+          >
+            <Minimize2 size={16} /> {t("nav.compress")}
+          </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "merge" ? "active" : ""}`}
+            onClick={() => switchTab("merge")}
+          >
+            <Layers size={16} /> {t("nav.merge")}
           </button>
           <button
             type="button"
@@ -1429,6 +1569,407 @@ export const StudioApp: React.FC = () => {
               bytes={verifyFile ? verifyFile.bytes : null}
               mimeType="application/pdf"
               filename={verifyFile?.name}
+              showProtectedOverlay={false}
+              height="600px"
+            />
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB: MINIMIZE / COMPRESS PDF                              */}
+        {/* ========================================================= */}
+        {activeTab === "compress" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)", alignItems: "start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+              <div className="card">
+                <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
+                  {t("compress.title")}
+                </h2>
+
+                {!compressFile ? (
+                  <div
+                    className="dropzone"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const f = e.dataTransfer.files?.[0];
+                      if (f) processCompressFileInput(f);
+                    }}
+                    onClick={() => document.getElementById("compress-file-input")?.click()}
+                  >
+                    <input
+                      id="compress-file-input"
+                      type="file"
+                      accept=".pdf"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) processCompressFileInput(f);
+                      }}
+                      style={{ display: "none" }}
+                    />
+                    <Minimize2 size={32} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />
+                    <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>{t("compress.dropTitle")}</div>
+                    <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
+                      {t("compress.dropSub")}
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      border: "1px solid var(--color-border)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "10px 14px",
+                      backgroundColor: "var(--color-neutral-bg)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: "0.8125rem" }}>{compressFile.meta.name}</div>
+                      <div style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
+                        {(compressFile.meta.size / 1024).toFixed(1)} KB • {t("protect.pages", { count: compressFile.meta.pageCount || 1 })}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      onClick={() => {
+                        setCompressFile(null);
+                        setCompressResult(null);
+                        setCompressError(null);
+                      }}
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Compression Level Selector */}
+              <div className="card">
+                <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, marginBottom: 8, color: "var(--color-primary)" }}>
+                  {t("compress.levelLabel")}
+                </label>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
+                  {(
+                    [
+                      { id: "light", label: t("compress.levelLight"), desc: t("compress.levelLightDesc") },
+                      { id: "balanced", label: t("compress.levelBalanced"), desc: t("compress.levelBalancedDesc") },
+                      { id: "strong", label: t("compress.levelStrong"), desc: t("compress.levelStrongDesc") },
+                    ] as const
+                  ).map((opt) => (
+                    <label
+                      key={opt.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 10,
+                        padding: "10px 12px",
+                        borderRadius: "var(--radius-md)",
+                        border: `1px solid ${compressLevel === opt.id ? "var(--color-accent)" : "var(--color-border)"}`,
+                        backgroundColor: compressLevel === opt.id ? "#eff6ff" : "#ffffff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        name="compress-level"
+                        checked={compressLevel === opt.id}
+                        onChange={() => {
+                          setCompressLevel(opt.id);
+                          setCompressResult(null);
+                        }}
+                        style={{ marginTop: 2 }}
+                      />
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: "0.8125rem", color: "var(--color-text-main)" }}>
+                          {opt.label}
+                        </div>
+                        <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>{opt.desc}</div>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.75rem", cursor: "pointer", marginBottom: 16 }}>
+                  <input
+                    type="checkbox"
+                    checked={compressStripMeta}
+                    onChange={(e) => setCompressStripMeta(e.target.checked)}
+                  />
+                  <span>{t("compress.stripMeta")}</span>
+                </label>
+
+                {compressError && <div className="alert alert-danger" style={{ marginBottom: 12 }}>{compressError}</div>}
+
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ width: "100%", height: 40 }}
+                  disabled={!compressFile || compressLoading}
+                  onClick={handleRunCompress}
+                >
+                  {compressLoading ? t("compress.processing") : t("compress.applyBtn")}
+                </button>
+              </div>
+
+              {/* Compress Result */}
+              {compressResult && (
+                <div className="card" style={{ border: "1px solid var(--color-success-border)", backgroundColor: "var(--color-success-bg)" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <CheckCircle size={18} style={{ color: "var(--color-success-text)" }} />
+                      <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-success-text)" }}>
+                        {t("compress.successTitle")}
+                      </span>
+                    </div>
+                    <span className="badge badge-success">
+                      {compressResult.savedPercent > 0
+                        ? t("compress.savedBadge", { pct: compressResult.savedPercent })
+                        : t("compress.alreadyOptimal")}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-main)", marginBottom: 12 }}>
+                    {t("compress.sizeSummary", {
+                      before: (compressResult.originalSize / 1024).toFixed(1),
+                      after: (compressResult.compressedSize / 1024).toFixed(1),
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-accent"
+                    style={{ width: "100%" }}
+                    onClick={() =>
+                      downloadFile(
+                        compressResult.outputBytes,
+                        `minimized_${compressFile?.meta.name || "document.pdf"}`,
+                        "application/pdf"
+                      )
+                    }
+                  >
+                    <Download size={15} /> {t("compress.downloadBtn")}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Preview */}
+            <DocumentViewer
+              bytes={compressResult ? compressResult.outputBytes : compressFile ? compressFile.bytes : null}
+              mimeType="application/pdf"
+              filename={compressFile?.meta.name}
+              showProtectedOverlay={false}
+              height="600px"
+            />
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB: MERGE PDF                                            */}
+        {/* ========================================================= */}
+        {activeTab === "merge" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "var(--space-4)", alignItems: "start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+              <div className="card">
+                <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, margin: "0 0 12px 0", color: "var(--color-primary)" }}>
+                  {t("merge.title")}
+                </h2>
+
+                <div
+                  className="dropzone"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (e.dataTransfer.files?.length) handleAddMergeFiles(e.dataTransfer.files);
+                  }}
+                  onClick={() => document.getElementById("merge-file-input")?.click()}
+                >
+                  <input
+                    id="merge-file-input"
+                    type="file"
+                    accept=".pdf"
+                    multiple
+                    onChange={(e) => {
+                      if (e.target.files?.length) handleAddMergeFiles(e.target.files);
+                      e.target.value = "";
+                    }}
+                    style={{ display: "none" }}
+                  />
+                  <Layers size={30} style={{ color: "var(--color-accent)", margin: "0 auto 8px" }} />
+                  <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>{t("merge.dropTitle")}</div>
+                  <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: 4 }}>
+                    {t("merge.dropSub")}
+                  </div>
+                </div>
+              </div>
+
+              {/* Ordered File List */}
+              <div className="card">
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                  <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--color-primary)" }}>
+                    {t("merge.fileListTitle", {
+                      count: mergeFiles.length,
+                      pages: mergeFiles.reduce((sum, f) => sum + (f.meta.pageCount || 1), 0),
+                    })}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ height: 26, fontSize: "0.75rem", padding: "0 8px" }}
+                    onClick={() => document.getElementById("merge-file-input")?.click()}
+                  >
+                    {t("merge.addMore")}
+                  </button>
+                </div>
+
+                {mergeFiles.length > 0 ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14, maxHeight: 240, overflowY: "auto" }}>
+                    {mergeFiles.map((f, idx) => (
+                      <div
+                        key={f.id}
+                        onClick={() => setMergePreviewIdx(idx)}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          padding: "8px 10px",
+                          borderRadius: "var(--radius-sm)",
+                          border: `1px solid ${!mergeResult && mergePreviewIdx === idx ? "var(--color-accent)" : "var(--color-border)"}`,
+                          backgroundColor: !mergeResult && mergePreviewIdx === idx ? "#eff6ff" : "#ffffff",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                          <span
+                            style={{
+                              width: 20,
+                              height: 20,
+                              borderRadius: "50%",
+                              backgroundColor: "var(--color-primary)",
+                              color: "#ffffff",
+                              fontSize: "0.6875rem",
+                              fontWeight: 700,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                            }}
+                          >
+                            {idx + 1}
+                          </span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {f.meta.name}
+                            </div>
+                            <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)" }}>
+                              {(f.meta.size / 1024).toFixed(1)} KB • {t("protect.pages", { count: f.meta.pageCount || 1 })}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: "flex", alignItems: "center", gap: 2 }} onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            disabled={idx === 0}
+                            onClick={() => moveMergeFile(idx, -1)}
+                            title={t("merge.moveUp")}
+                          >
+                            <ArrowUp size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            disabled={idx === mergeFiles.length - 1}
+                            onClick={() => moveMergeFile(idx, 1)}
+                            title={t("merge.moveDown")}
+                          >
+                            <ArrowDown size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            style={{ color: "#dc2626" }}
+                            onClick={() => removeMergeFile(f.id)}
+                            title={t("merge.remove")}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)", fontStyle: "italic", marginBottom: 14 }}>
+                    {t("merge.emptyHint")}
+                  </div>
+                )}
+
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.75rem", cursor: "pointer", marginBottom: 14 }}>
+                  <input
+                    type="checkbox"
+                    checked={mergeStripMeta}
+                    onChange={(e) => setMergeStripMeta(e.target.checked)}
+                  />
+                  <span>{t("merge.stripMeta")}</span>
+                </label>
+
+                {mergeError && <div className="alert alert-danger" style={{ marginBottom: 12 }}>{mergeError}</div>}
+
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ width: "100%", height: 40 }}
+                  disabled={mergeFiles.length < 2 || mergeLoading}
+                  onClick={handleRunMerge}
+                >
+                  {mergeLoading ? t("merge.processing") : t("merge.applyBtn", { count: mergeFiles.length })}
+                </button>
+              </div>
+
+              {/* Merge Result */}
+              {mergeResult && (
+                <div className="card" style={{ border: "1px solid var(--color-success-border)", backgroundColor: "var(--color-success-bg)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                    <CheckCircle size={18} style={{ color: "var(--color-success-text)" }} />
+                    <span style={{ fontWeight: 700, fontSize: "0.875rem", color: "var(--color-success-text)" }}>
+                      {t("merge.successTitle")}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginBottom: 12 }}>
+                    {t("merge.successDesc", {
+                      files: mergeResult.sourceCount,
+                      pages: mergeResult.totalPages,
+                      size: (mergeResult.outputBytes.byteLength / 1024).toFixed(1),
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-accent"
+                    style={{ width: "100%" }}
+                    onClick={() => downloadFile(mergeResult.outputBytes, "merged_document.pdf", "application/pdf")}
+                  >
+                    <Download size={15} /> {t("merge.downloadBtn")}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Preview */}
+            <DocumentViewer
+              bytes={
+                mergeResult
+                  ? mergeResult.outputBytes
+                  : mergeFiles[mergePreviewIdx]?.bytes ?? mergeFiles[0]?.bytes ?? null
+              }
+              mimeType="application/pdf"
+              filename={
+                mergeResult
+                  ? "merged_document.pdf"
+                  : mergeFiles[mergePreviewIdx]?.meta.name ?? mergeFiles[0]?.meta.name
+              }
               showProtectedOverlay={false}
               height="600px"
             />
