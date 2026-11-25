@@ -31,6 +31,7 @@ import {
 } from "../../core/crypto/certificates";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
+import { MattoworksBadge } from "../../shared/components/MattoworksBadge";
 
 export const OptionsApp: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
@@ -409,20 +410,11 @@ export const OptionsApp: React.FC = () => {
       <div
         style={{
           marginTop: 24,
-          textAlign: "center",
-          fontSize: "0.75rem",
-          color: "var(--color-text-subtle)",
+          display: "flex",
+          justifyContent: "center",
         }}
       >
-        Digito — A Secure Document Tools • Powered by{" "}
-        <a
-          href="https://mattoworks.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="brand-backlink"
-        >
-          Mattoworks
-        </a>
+        <MattoworksBadge logoHeight={14} showAppPrefix fontSize="0.75rem" />
       </div>
     </div>
   );

@@ -58,6 +58,7 @@ import { DocumentViewer } from "../../shared/components/DocumentViewer";
 import { HowToModal } from "../../shared/components/HowToModal";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
 import { PsreLogo } from "../../shared/components/PsreLogo";
+import { MattoworksBadge } from "../../shared/components/MattoworksBadge";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 import { PdfToolsPanel, PdfToolSubTab } from "./PdfToolsPanel";
 
@@ -2273,15 +2274,7 @@ export const StudioApp: React.FC = () => {
           WebkitBackdropFilter: "blur(12px)",
         }}
       >
-        Digito — A Secure Document Tools • Powered by{" "}
-        <a
-          href="https://mattoworks.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="brand-backlink"
-        >
-          Mattoworks
-        </a>
+        <MattoworksBadge logoHeight={14} showAppPrefix fontSize="0.75rem" />
       </footer>
 
       <HowToModal open={howToOpen} onClose={() => setHowToOpen(false)} />

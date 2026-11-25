@@ -3,6 +3,7 @@ import { Shield, FileCheck, Lock, Key, ExternalLink, ShieldAlert, Eye, Settings,
 import { db } from "../../core/storage/db";
 import { useI18n, LanguageToggle } from "../../shared/i18n/useI18n";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
+import { MattoworksBadge } from "../../shared/components/MattoworksBadge";
 
 export const PopupApp: React.FC = () => {
   const { locale, setLocale, t } = useI18n();
@@ -201,21 +202,11 @@ export const PopupApp: React.FC = () => {
       <div
         style={{
           marginTop: 8,
-          textAlign: "center",
-          fontSize: "0.625rem",
-          color: "var(--color-text-subtle)",
-          letterSpacing: "0.01em",
+          display: "flex",
+          justifyContent: "center",
         }}
       >
-        Powered by{" "}
-        <a
-          href="https://mattoworks.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="brand-backlink"
-        >
-          Mattoworks
-        </a>
+        <MattoworksBadge logoHeight={11} fontSize="0.625rem" />
       </div>
     </div>
   );

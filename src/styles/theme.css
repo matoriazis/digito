@@ -479,3 +479,13 @@ input[type="range"] {
   color: var(--color-accent);
   text-decoration: underline;
 }
+
+.mattoworks-logo-link {
+  opacity: 0.88;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.mattoworks-logo-link:hover {
+  opacity: 1;
+  transform: translateY(-0.5px);
+}

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "../i18n/useI18n";
 import { DigitoLogo } from "./DigitoLogo";
+import { MattoworksBadge } from "./MattoworksBadge";
 
 interface HowToModalProps {
   open: boolean;
@@ -245,17 +246,7 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
             backgroundColor: "rgba(255, 255, 255, 0.5)",
           }}
         >
-          <span style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
-            Powered by{" "}
-            <a
-              href="https://mattoworks.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="brand-backlink"
-            >
-              Mattoworks
-            </a>
-          </span>
+          <MattoworksBadge logoHeight={13} fontSize="0.75rem" />
           <button type="button" className="btn btn-primary" onClick={onClose}>
             {t("howto.closeBtn")}
           </button>
