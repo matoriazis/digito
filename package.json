@@ -1,13 +1,13 @@
 {
   "name": "securedocs",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Privacy-first Chrome Extension for identity-document protection, PDF digital signing, signature verification, and local file encryption",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "package": "npm run build && cd dist && zip -r ../digito-extension-v1.0.0.zip . && cd ..",
+    "package": "npm run build && cd dist && zip -r ../digito-extension-v1.0.1.zip . && cd ..",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

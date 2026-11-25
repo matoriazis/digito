@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Digito - A Secure Document Tools",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Privacy-first local document protection, signing, verification, and encryption.",
   "action": {
     "default_popup": "popup.html",
@@ -17,8 +17,7 @@
     "type": "module"
   },
   "permissions": [
-    "storage",
-    "downloads"
+    "storage"
   ],
   "icons": {
     "16": "icons/icon-16.png",

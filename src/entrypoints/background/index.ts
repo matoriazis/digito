@@ -1,6 +1,6 @@
 /**
  * SecureDocs MV3 Background Service Worker
- * Ephemeral lifecycle: Coordinates downloads and extension tab opening.
+ * Ephemeral lifecycle: Coordinates extension lifecycle and tab opening.
  * Strict rule: Never holds persistent document state, passwords, or keys.
  */
 
