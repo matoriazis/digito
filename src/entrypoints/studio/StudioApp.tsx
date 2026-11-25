@@ -2259,6 +2259,23 @@ export const StudioApp: React.FC = () => {
           </div>
         )}
       </main>
+
+      <footer
+        style={{
+          marginTop: "auto",
+          padding: "14px var(--space-4)",
+          textAlign: "center",
+          fontSize: "0.75rem",
+          color: "var(--color-text-subtle)",
+          borderTop: "1px solid var(--glass-border)",
+          background: "rgba(255, 255, 255, 0.36)",
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
+        }}
+      >
+        Digito — A Secure Document Tools • Powered by <strong style={{ color: "var(--color-primary)" }}>Mattoworks</strong>
+      </footer>
+
       <HowToModal open={howToOpen} onClose={() => setHowToOpen(false)} />
     </div>
   );

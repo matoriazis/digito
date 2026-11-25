@@ -405,6 +405,17 @@ export const OptionsApp: React.FC = () => {
           ))}
         </div>
       </div>
+
+      <div
+        style={{
+          marginTop: 24,
+          textAlign: "center",
+          fontSize: "0.75rem",
+          color: "var(--color-text-subtle)",
+        }}
+      >
+        Digito — A Secure Document Tools • Powered by <strong style={{ color: "var(--color-primary)" }}>Mattoworks</strong>
+      </div>
     </div>
   );
 };

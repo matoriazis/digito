@@ -240,10 +240,14 @@ export const HowToModal: React.FC<HowToModalProps> = ({ open, onClose }) => {
             padding: "12px 20px",
             borderTop: "1px solid var(--color-border)",
             display: "flex",
-            justifyContent: "flex-end",
+            alignItems: "center",
+            justifyContent: "space-between",
             backgroundColor: "rgba(255, 255, 255, 0.5)",
           }}
         >
+          <span style={{ fontSize: "0.75rem", color: "var(--color-text-subtle)" }}>
+            Powered by <strong style={{ color: "var(--color-primary)" }}>Mattoworks</strong>
+          </span>
           <button type="button" className="btn btn-primary" onClick={onClose}>
             {t("howto.closeBtn")}
           </button>

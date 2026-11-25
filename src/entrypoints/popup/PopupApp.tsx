@@ -197,6 +197,18 @@ export const PopupApp: React.FC = () => {
           {t("popup.manageKeys")}
         </button>
       </div>
+
+      <div
+        style={{
+          marginTop: 8,
+          textAlign: "center",
+          fontSize: "0.625rem",
+          color: "var(--color-text-subtle)",
+          letterSpacing: "0.01em",
+        }}
+      >
+        Powered by <strong style={{ color: "var(--color-primary)" }}>Mattoworks</strong>
+      </div>
     </div>
   );
 };
