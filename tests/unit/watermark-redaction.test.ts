@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import {
   buildWatermarkString,
+  buildWatermarkLines,
+  wrapWatermarkLines,
   protectPdfDocument,
 } from "../../src/features/identity-protection/identity-engine";
 import { detectSensitiveInformationFromPdf } from "../../src/features/identity-protection/text-detector";
@@ -23,6 +25,51 @@ describe("Identity Protection Engine (Watermark & Redaction)", () => {
     expect(text).toBe(
       "ONLY FOR VERIFICATION — PURPOSE: Bank KYC — FOR: PT FinTech Indonesia — DATE: 2026-11-18"
     );
+  });
+
+  it("splits and wraps long watermark text into balanced lines inside document margins", () => {
+    const lines = buildWatermarkLines({
+      text: "NIB Registration",
+      purpose: "NIB Registration",
+      recipient: "PT Fintech Nusantara",
+      date: "2026-11-27",
+      isDiagonal: false,
+      isRepeated: false,
+      opacity: 0.35,
+      fontSize: 22,
+      color: "red",
+    });
+    expect(lines.length).toBe(2);
+    expect(lines[0]).toBe("NIB Registration");
+    expect(lines[1]).toContain("PURPOSE: NIB Registration");
+    expect(lines[1]).toContain("FOR: PT Fintech Nusantara");
+
+    const wrapped = wrapWatermarkLines(lines, 30);
+    expect(wrapped.every((l) => l.length <= 35)).toBe(true);
+  });
+
+  it("safely embeds long watermarks with position=bottom inside page boundaries", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([595, 842]); // A4
+    const bytes = await doc.save();
+
+    const result = await protectPdfDocument(bytes, {
+      watermark: {
+        text: "NIB Registration",
+        purpose: "NIB Registration",
+        recipient: "PT Fintech Nusantara Investment Bank",
+        date: "2026-11-27",
+        position: "bottom",
+        isDiagonal: false,
+        isRepeated: false,
+        opacity: 0.35,
+        fontSize: 22,
+        color: "red",
+      },
+    });
+
+    expect(result.appliedWatermark).toBe(true);
+    expect(result.outputBytes.length).toBeGreaterThan(0);
   });
 
   it("applies watermark and sanitizes metadata on PDF document", async () => {

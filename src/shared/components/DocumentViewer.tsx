@@ -12,7 +12,11 @@ import {
 } from "lucide-react";
 import { pdfjsLib } from "../../core/pdf/pdfjs-init";
 import { RedactionBox, WatermarkConfig } from "../../features/identity-protection/types";
-import { buildWatermarkString } from "../../features/identity-protection/identity-engine";
+import {
+  buildWatermarkString,
+  buildWatermarkLines,
+  wrapWatermarkLines,
+} from "../../features/identity-protection/identity-engine";
 import { useI18n } from "../i18n/useI18n";
 import { DigitoLogo } from "./DigitoLogo";
 
@@ -467,7 +471,11 @@ const WatermarkOverlay: React.FC<{
   width: number;
   height: number;
 }> = ({ config, width, height }) => {
-  const fullText = buildWatermarkString(config);
+  const rawLines = buildWatermarkLines(config);
+  const maxAllowedWidth = width * 0.82;
+  const baseFontSize = config.fontSize || 22;
+  const lines = wrapWatermarkLines(rawLines, Math.max(26, Math.floor(maxAllowedWidth / (baseFontSize * 0.55))));
+
   const colorMap = {
     red: "rgba(220, 38, 38, ",
     blue: "rgba(37, 99, 235, ",
@@ -499,14 +507,17 @@ const WatermarkOverlay: React.FC<{
               transform: `rotate(${rotation}deg)`,
               transformOrigin: "center center",
               color: colorString,
-              fontSize: `${Math.max(12, (config.fontSize || 22) * 0.75)}px`,
+              fontSize: `${Math.max(11, baseFontSize * 0.7)}px`,
               fontWeight: 700,
               whiteSpace: "nowrap",
               userSelect: "none",
               pointerEvents: "none",
+              textAlign: "center",
             }}
           >
-            {fullText}
+            {lines.map((l, i) => (
+              <div key={i}>{l}</div>
+            ))}
           </div>
         );
       }
@@ -515,16 +526,23 @@ const WatermarkOverlay: React.FC<{
     return <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>{items}</div>;
   }
 
+  const paddingStyle: React.CSSProperties =
+    config.position === "top"
+      ? { paddingTop: `${Math.round(height * 0.14)}px`, alignItems: "flex-start" }
+      : config.position === "bottom"
+      ? { paddingBottom: `${Math.round(height * 0.14)}px`, alignItems: "flex-end" }
+      : { alignItems: "center" };
+
   return (
     <div
       style={{
         position: "absolute",
         inset: 0,
         display: "flex",
-        alignItems: config.position === "top" ? "flex-start" : config.position === "bottom" ? "flex-end" : "center",
         justifyContent: "center",
-        padding: config.position === "top" ? "40px 20px" : config.position === "bottom" ? "40px 20px" : "0",
+        ...paddingStyle,
         pointerEvents: "none",
+        boxSizing: "border-box",
       }}
     >
       <div
@@ -532,16 +550,21 @@ const WatermarkOverlay: React.FC<{
           transform: `rotate(${rotation}deg)`,
           transformOrigin: "center center",
           color: colorString,
-          fontSize: `${config.fontSize || 24}px`,
+          fontSize: `${baseFontSize}px`,
           fontWeight: 800,
           textAlign: "center",
-          whiteSpace: "normal",
-          maxWidth: "85%",
-          lineHeight: 1.25,
+          maxWidth: "82%",
+          lineHeight: 1.3,
           userSelect: "none",
+          wordBreak: "break-word",
+          display: "flex",
+          flexDirection: "column",
+          gap: 2,
         }}
       >
-        {fullText}
+        {lines.map((l, i) => (
+          <div key={i}>{l}</div>
+        ))}
       </div>
     </div>
   );

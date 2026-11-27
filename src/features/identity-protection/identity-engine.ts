@@ -14,6 +14,54 @@ export function buildWatermarkString(config: WatermarkConfig): string {
   return parts.join(" — ") || "SECUREDOCS WATERMARK";
 }
 
+/**
+ * Splits watermark configuration into balanced readable lines.
+ * Line 1: Main Text (bold statement)
+ * Line 2+: Recipient, Purpose, Date metadata
+ */
+export function buildWatermarkLines(config: WatermarkConfig): string[] {
+  const lines: string[] = [];
+  if (config.text) lines.push(config.text);
+
+  const metaParts: string[] = [];
+  if (config.purpose) metaParts.push(`PURPOSE: ${config.purpose}`);
+  if (config.recipient) metaParts.push(`FOR: ${config.recipient}`);
+  if (config.date) metaParts.push(`DATE: ${config.date}`);
+
+  if (metaParts.length > 0) {
+    lines.push(metaParts.join(" • "));
+  }
+
+  return lines.length > 0 ? lines : ["SECUREDOCS WATERMARK"];
+}
+
+/**
+ * Ensures no single line exceeds a maximum character threshold by word-wrapping.
+ */
+export function wrapWatermarkLines(rawLines: string[], maxCharsPerLine: number = 42): string[] {
+  const result: string[] = [];
+  for (const raw of rawLines) {
+    if (raw.length <= maxCharsPerLine) {
+      result.push(raw);
+      continue;
+    }
+    const words = raw.split(" ");
+    let curLine = "";
+    for (const w of words) {
+      if (!curLine) {
+        curLine = w;
+      } else if (curLine.length + 1 + w.length <= maxCharsPerLine) {
+        curLine += " " + w;
+      } else {
+        result.push(curLine);
+        curLine = w;
+      }
+    }
+    if (curLine) result.push(curLine);
+  }
+  return result;
+}
+
 function parseWatermarkColor(color: WatermarkConfig["color"]) {
   switch (color) {
     case "red":
@@ -200,58 +248,104 @@ export async function protectPdfDocument(
   // 4. Apply Watermarking
   let appliedWatermark = false;
   if (options.watermark && options.watermark.text) {
-    const wmText = buildWatermarkString(options.watermark);
+    const rawLines = buildWatermarkLines(options.watermark);
     const color = parseWatermarkColor(options.watermark.color);
     const opacity = Math.min(1.0, Math.max(0.05, options.watermark.opacity || 0.3));
-    const fontSize = options.watermark.fontSize || 22;
+    const baseFontSize = options.watermark.fontSize || 22;
     const style = options.watermark.style || (options.watermark.isRepeated ? "repeated" : options.watermark.isDiagonal ? "diagonal" : "centered");
     const rotationDeg = typeof options.watermark.rotation === "number"
       ? options.watermark.rotation
       : (style === "diagonal" ? 45 : style === "repeated" ? 35 : 0);
 
+    const rad = (rotationDeg * Math.PI) / 180;
+    const cosA = Math.cos(rad);
+    const sinA = Math.sin(rad);
+
     for (const page of pages) {
       const { width, height } = page.getSize();
+      // Allow up to 82% of page width to guarantee watermark remains inside page boundaries
+      const maxAllowedWidth = width * 0.82;
+      const lines = wrapWatermarkLines(rawLines, Math.max(26, Math.floor(maxAllowedWidth / (baseFontSize * 0.55))));
+
+      // Auto-scale font size if any line still exceeds maxAllowedWidth
+      let effectiveFontSize = baseFontSize;
+      let maxLineWidth = 0;
+      for (const line of lines) {
+        const lw = font.widthOfTextAtSize(line, effectiveFontSize);
+        if (lw > maxLineWidth) maxLineWidth = lw;
+      }
+
+      if (maxLineWidth > maxAllowedWidth) {
+        const ratio = maxAllowedWidth / maxLineWidth;
+        effectiveFontSize = Math.max(12, Math.floor(effectiveFontSize * ratio));
+      }
+
+      const lineHeight = font.heightAtSize(effectiveFontSize) * 1.32;
+      const totalBlockHeight = lines.length * lineHeight;
 
       if (style === "repeated") {
-        // Grid repeated watermark
-        const stepX = Math.max(180, fontSize * 12);
-        const stepY = Math.max(120, fontSize * 6);
-        for (let x = 20; x < width + stepX; x += stepX) {
-          for (let y = 20; y < height + stepY; y += stepY) {
-            page.drawText(wmText, {
-              x,
-              y,
-              size: fontSize * 0.65,
-              font,
-              color,
-              opacity,
-              rotate: degrees(rotationDeg),
-            });
+        // Grid repeated watermark across the page
+        const stepX = Math.max(160, maxLineWidth + 40);
+        const stepY = Math.max(90, totalBlockHeight + 45);
+
+        for (let gx = -width * 0.1; gx < width * 1.1; gx += stepX) {
+          for (let gy = -height * 0.1; gy < height * 1.1; gy += stepY) {
+            for (let i = 0; i < lines.length; i++) {
+              const lineText = lines[i];
+              const lw = font.widthOfTextAtSize(lineText, effectiveFontSize * 0.7);
+              const deltaY = ((lines.length - 1) / 2 - i) * (lineHeight * 0.7);
+              const xRel = -lw / 2;
+              const yRel = deltaY;
+              const posX = gx + xRel * cosA - yRel * sinA;
+              const posY = gy + xRel * sinA + yRel * cosA;
+
+              // Only draw if within page bounds (with slight margin)
+              if (posX > -100 && posX < width + 100 && posY > -100 && posY < height + 100) {
+                page.drawText(lineText, {
+                  x: posX,
+                  y: posY,
+                  size: effectiveFontSize * 0.7,
+                  font,
+                  color,
+                  opacity,
+                  rotate: degrees(rotationDeg),
+                });
+              }
+            }
           }
         }
       } else {
         // Centered or position-based watermark
-        const textWidth = font.widthOfTextAtSize(wmText, fontSize);
-        const textHeight = font.heightAtSize(fontSize);
-
-        let posX = (width - textWidth) / 2;
-        let posY = (height - textHeight) / 2;
+        let cx = width / 2;
+        let cy = height / 2;
 
         if (options.watermark.position === "top") {
-          posY = height - textHeight - 40;
+          cy = height - Math.max(50, height * 0.16) - totalBlockHeight / 2;
         } else if (options.watermark.position === "bottom") {
-          posY = 40;
+          cy = Math.max(50, height * 0.16) + totalBlockHeight / 2;
         }
 
-        page.drawText(wmText, {
-          x: Math.max(20, posX),
-          y: Math.max(20, posY),
-          size: fontSize,
-          font,
-          color,
-          opacity,
-          rotate: degrees(rotationDeg),
-        });
+        // Draw each line so that the whole block rotates around (cx, cy)
+        for (let i = 0; i < lines.length; i++) {
+          const lineText = lines[i];
+          const lw = font.widthOfTextAtSize(lineText, effectiveFontSize);
+          const deltaY = ((lines.length - 1) / 2 - i) * lineHeight;
+          const xRel = -lw / 2;
+          const yRel = deltaY;
+
+          const posX = cx + xRel * cosA - yRel * sinA;
+          const posY = cy + xRel * sinA + yRel * cosA;
+
+          page.drawText(lineText, {
+            x: posX,
+            y: posY,
+            size: effectiveFontSize,
+            font,
+            color,
+            opacity,
+            rotate: degrees(rotationDeg),
+          });
+        }
       }
     }
     appliedWatermark = true;
@@ -324,7 +418,11 @@ export async function protectImageDocument(
   // 2. Draw Watermark
   let appliedWatermark = false;
   if (options.watermark && options.watermark.text) {
-    const wmText = buildWatermarkString(options.watermark);
+    const rawLines = buildWatermarkLines(options.watermark);
+    const maxAllowedWidth = width * 0.82;
+    const baseFontSize = options.watermark.fontSize || Math.max(18, Math.floor(width / 32));
+    const lines = wrapWatermarkLines(rawLines, Math.max(26, Math.floor(maxAllowedWidth / (baseFontSize * 0.55))));
+
     ctx.save();
     ctx.globalAlpha = options.watermark.opacity || 0.35;
     ctx.fillStyle = options.watermark.color === "red"
@@ -335,8 +433,21 @@ export async function protectImageDocument(
       ? "#000000"
       : "#475569";
 
-    const fontSize = options.watermark.fontSize || Math.max(20, Math.floor(width / 32));
-    ctx.font = `bold ${fontSize}px sans-serif`;
+    let effectiveFontSize = baseFontSize;
+    ctx.font = `bold ${effectiveFontSize}px sans-serif`;
+
+    let maxW = 0;
+    for (const l of lines) {
+      const w = ctx.measureText(l).width;
+      if (w > maxW) maxW = w;
+    }
+    if (maxW > maxAllowedWidth) {
+      effectiveFontSize = Math.max(12, Math.floor(effectiveFontSize * (maxAllowedWidth / maxW)));
+      ctx.font = `bold ${effectiveFontSize}px sans-serif`;
+    }
+
+    const lineHeight = effectiveFontSize * 1.32;
+    const totalBlockHeight = lines.length * lineHeight;
 
     const style = options.watermark.style || (options.watermark.isRepeated ? "repeated" : "diagonal");
     const angleRad = typeof options.watermark.rotation === "number"
@@ -344,20 +455,34 @@ export async function protectImageDocument(
       : (style === "diagonal" ? (-35 * Math.PI) / 180 : 0);
 
     if (style === "repeated") {
-      const stepX = fontSize * 12;
-      const stepY = fontSize * 6;
+      const stepX = Math.max(160, maxW + 40);
+      const stepY = Math.max(90, totalBlockHeight + 45);
       ctx.rotate((-25 * Math.PI) / 180);
       for (let x = -width; x < width * 2; x += stepX) {
         for (let y = -height; y < height * 2; y += stepY) {
-          ctx.fillText(wmText, x, y);
+          lines.forEach((line, idx) => {
+            ctx.fillText(line, x, y + idx * lineHeight);
+          });
         }
       }
     } else {
-      ctx.translate(width / 2, height / 2);
+      let cx = width / 2;
+      let cy = height / 2;
+      if (options.watermark.position === "top") {
+        cy = Math.max(50, height * 0.16) + totalBlockHeight / 2;
+      } else if (options.watermark.position === "bottom") {
+        cy = height - Math.max(50, height * 0.16) - totalBlockHeight / 2;
+      }
+
+      ctx.translate(cx, cy);
       ctx.rotate(angleRad);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(wmText, 0, 0);
+
+      lines.forEach((line, idx) => {
+        const yOffset = (idx - (lines.length - 1) / 2) * lineHeight;
+        ctx.fillText(line, 0, yOffset);
+      });
     }
     ctx.restore();
 
