@@ -147,6 +147,7 @@ export const translations = {
     "sign.successTitle": "PDF Signed Successfully",
     "sign.signedAt": "Signed on: {time}",
     "sign.downloadBtn": "Download Signed PDF",
+    "sign.resignBtn": "Re-sign This Document",
 
     // Verify Tab
     "verify.title": "Check PDF or Image Authenticity",
@@ -559,6 +560,7 @@ export const translations = {
     "sign.successTitle": "PDF Berhasil Ditandatangani",
     "sign.signedAt": "Ditandatangani pada: {time}",
     "sign.downloadBtn": "Unduh PDF Bertanda Tangan",
+    "sign.resignBtn": "Tanda Tangani Ulang Dokumen Ini",
 
     // Verify Tab
     "verify.title": "Cek Keaslian PDF atau Gambar",

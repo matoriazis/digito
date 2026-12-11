@@ -1707,6 +1707,21 @@ export const StudioApp: React.FC = () => {
                       {copiedKey === "receipt" ? t("protect.copied") : t("protect.copyDetails")}
                     </button>
                   </div>
+
+                  {protectResult.signed && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ width: "100%", marginTop: 8 }}
+                      onClick={() => {
+                        setProtectResult(null);
+                        setProtectError(null);
+                        setPreviewMode("protected");
+                      }}
+                    >
+                      <RefreshCw size={14} /> {t("sign.resignBtn")}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -2138,23 +2153,37 @@ export const StudioApp: React.FC = () => {
                   <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginBottom: 12 }}>
                     {t("sign.signedAt", { time: signResult.signedAt })}
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-accent"
-                    style={{ width: "100%" }}
-                    onClick={() =>
-                      downloadFile(
-                        signResult.bytes,
-                        `signed_${signFile?.meta.name || "document.pdf"}`,
-                        signFile && signFile.meta.kind !== "pdf"
-                          ? `image/${signFile.meta.kind}`
-                          : "application/pdf"
-                      )
-                    }
-                  >
-                    <Download size={15} />{" "}
-                    {signFile && signFile.meta.kind !== "pdf" ? t("sign.downloadImgBtn") : t("sign.downloadBtn")}
-                  </button>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-accent"
+                      style={{ width: "100%" }}
+                      onClick={() =>
+                        downloadFile(
+                          signResult.bytes,
+                          `signed_${signFile?.meta.name || "document.pdf"}`,
+                          signFile && signFile.meta.kind !== "pdf"
+                            ? `image/${signFile.meta.kind}`
+                            : "application/pdf"
+                        )
+                      }
+                    >
+                      <Download size={15} />{" "}
+                      {signFile && signFile.meta.kind !== "pdf" ? t("sign.downloadImgBtn") : t("sign.downloadBtn")}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ width: "100%" }}
+                      onClick={() => {
+                        setSignResult(null);
+                        setSignError(null);
+                      }}
+                    >
+                      <RefreshCw size={14} /> {t("sign.resignBtn")}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
