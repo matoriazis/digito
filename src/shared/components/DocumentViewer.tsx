@@ -9,6 +9,7 @@ import {
   EyeOff,
   FileText,
   ShieldAlert,
+  Move,
 } from "lucide-react";
 import { pdfjsLib } from "../../core/pdf/pdfjs-init";
 import { RedactionBox, WatermarkConfig } from "../../features/identity-protection/types";
@@ -20,6 +21,22 @@ import {
 import { useI18n } from "../i18n/useI18n";
 import { DigitoLogo } from "./DigitoLogo";
 
+export interface SignaturePlacement {
+  pageNumber: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface SignaturePreviewMeta {
+  signerName: string;
+  reason?: string;
+  width: number;
+  height: number;
+  customImageUrl?: string;
+}
+
 interface DocumentViewerProps {
   bytes: Uint8Array | null;
   mimeType: string;
@@ -30,6 +47,10 @@ interface DocumentViewerProps {
   onPageChange?: (page: number, total: number) => void;
   onSelectBox?: (box: Omit<RedactionBox, "id">) => void;
   height?: number | string;
+  signaturePlacement?: SignaturePlacement | null;
+  signaturePlacementEnabled?: boolean;
+  signaturePreviewMeta?: SignaturePreviewMeta;
+  onSignaturePlacementChange?: (placement: SignaturePlacement) => void;
 }
 
 export const DocumentViewer: React.FC<DocumentViewerProps> = ({
@@ -41,10 +62,23 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
   showProtectedOverlay = true,
   onPageChange,
   height = "560px",
+  signaturePlacement = null,
+  signaturePlacementEnabled = false,
+  signaturePreviewMeta,
+  onSignaturePlacementChange,
 }) => {
   const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pageWrapperRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    startPdfX: number;
+    startPdfY: number;
+  } | null>(null);
+  const [isDraggingSig, setIsDraggingSig] = useState(false);
 
   const [pdfDoc, setPdfDoc] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -168,6 +202,78 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
   // Filter redactions for the current page
   const pageRedactions = redactions.filter((r) => r.pageNumber === currentPage);
+
+  // Interactive PDF signature placement helpers
+  const isPdfSignPlacementActive = signaturePlacementEnabled && mimeType === "application/pdf";
+  const sigWidth = signaturePreviewMeta?.width ?? signaturePlacement?.width ?? 220;
+  const sigHeight = signaturePreviewMeta?.height ?? signaturePlacement?.height ?? 68;
+
+  const clampPlacement = useCallback(
+    (rawX: number, rawY: number, pageNumber: number): SignaturePlacement => {
+      const maxX = Math.max(0, pageSize.width - sigWidth);
+      const maxY = Math.max(0, pageSize.height - sigHeight);
+      return {
+        pageNumber,
+        x: Math.round(Math.max(0, Math.min(maxX, rawX))),
+        y: Math.round(Math.max(0, Math.min(maxY, rawY))),
+        width: sigWidth,
+        height: sigHeight,
+      };
+    },
+    [pageSize.width, pageSize.height, sigWidth, sigHeight]
+  );
+
+  const effectiveSigPlacement: SignaturePlacement = signaturePlacement
+    ? clampPlacement(signaturePlacement.x, signaturePlacement.y, signaturePlacement.pageNumber)
+    : clampPlacement(50, 80, 1);
+
+  const handlePageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isPdfSignPlacementActive || !onSignaturePlacementChange || !pageWrapperRef.current) return;
+    const rect = pageWrapperRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+    const leftPx = clickX - (sigWidth * zoom) / 2;
+    const topPx = clickY - (sigHeight * zoom) / 2;
+    const pdfX = leftPx / zoom;
+    const pdfY = pageSize.height - topPx / zoom - sigHeight;
+    onSignaturePlacementChange(clampPlacement(pdfX, pdfY, currentPage));
+  };
+
+  const handleSigPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isPdfSignPlacementActive || !onSignaturePlacementChange) return;
+    e.stopPropagation();
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startPdfX: effectiveSigPlacement.x,
+      startPdfY: effectiveSigPlacement.y,
+    };
+    setIsDraggingSig(true);
+  };
+
+  const handleSigPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId || !onSignaturePlacementChange) return;
+    e.stopPropagation();
+    const dxPdf = (e.clientX - drag.startClientX) / zoom;
+    const dyPdf = (e.clientY - drag.startClientY) / zoom;
+    // Screen Y increases downward, PDF Y increases upward
+    onSignaturePlacementChange(clampPlacement(drag.startPdfX + dxPdf, drag.startPdfY - dyPdf, currentPage));
+  };
+
+  const handleSigPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragStateRef.current = null;
+    setIsDraggingSig(false);
+  };
 
   // If no document is loaded
   if (!bytes) {
@@ -298,12 +404,15 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           </div>
         ) : (
           <div
+            ref={pageWrapperRef}
+            onClick={handlePageClick}
             style={{
               position: "relative",
               boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
               backgroundColor: "#ffffff",
               display: "inline-block",
               lineHeight: 0,
+              cursor: isPdfSignPlacementActive ? "crosshair" : "default",
             }}
           >
             {/* PDF Canvas */}
@@ -418,6 +527,141 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 })}
               </div>
             )}
+
+            {/* INTERACTIVE SIGNATURE PLACEMENT OVERLAY (PDF) */}
+            {isPdfSignPlacementActive && effectiveSigPlacement.pageNumber === currentPage && (
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label={t("sign.placementDragHint")}
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={handleSigPointerDown}
+                onPointerMove={handleSigPointerMove}
+                onPointerUp={handleSigPointerUp}
+                onPointerCancel={handleSigPointerUp}
+                style={{
+                  position: "absolute",
+                  left: effectiveSigPlacement.x * zoom,
+                  top: (pageSize.height - effectiveSigPlacement.y - sigHeight) * zoom,
+                  width: sigWidth * zoom,
+                  height: sigHeight * zoom,
+                  backgroundColor: "rgba(250, 252, 255, 0.94)",
+                  border: isDraggingSig
+                    ? "2px solid var(--color-accent)"
+                    : "1.5px dashed var(--color-accent)",
+                  borderLeft: `${Math.max(3, 3.5 * zoom)}px solid #0f172a`,
+                  boxShadow: isDraggingSig
+                    ? "0 8px 20px rgba(0, 113, 227, 0.28)"
+                    : "0 4px 12px rgba(0, 113, 227, 0.18)",
+                  cursor: isDraggingSig ? "grabbing" : "grab",
+                  userSelect: "none",
+                  touchAction: "none",
+                  boxSizing: "border-box",
+                  display: "flex",
+                  alignItems: "center",
+                  padding: `${Math.max(3, 5 * zoom)}px ${Math.max(6, 9 * zoom)}px`,
+                  gap: Math.max(4, 6 * zoom),
+                  zIndex: 5,
+                  lineHeight: 1.2,
+                }}
+              >
+                {/* Floating Drag Tag */}
+                <div
+                  style={{
+                    position: "absolute",
+                    top: -20,
+                    left: 0,
+                    background: "var(--color-accent)",
+                    color: "#ffffff",
+                    fontSize: "0.625rem",
+                    fontWeight: 700,
+                    padding: "2px 6px",
+                    borderRadius: "4px 4px 0 0",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    whiteSpace: "nowrap",
+                    pointerEvents: "none",
+                    boxShadow: "0 2px 6px rgba(0, 113, 227, 0.25)",
+                  }}
+                >
+                  <Move size={10} />
+                  <span>{t("sign.placementDragHint")}</span>
+                </div>
+
+                {signaturePreviewMeta?.customImageUrl && (
+                  <img
+                    src={signaturePreviewMeta.customImageUrl}
+                    alt=""
+                    draggable={false}
+                    style={{
+                      maxWidth: Math.min(sigWidth * 0.38, 88) * zoom,
+                      maxHeight: (sigHeight - 12) * zoom,
+                      objectFit: "contain",
+                      flexShrink: 0,
+                      pointerEvents: "none",
+                    }}
+                  />
+                )}
+
+                <div
+                  style={{
+                    minWidth: 0,
+                    flex: 1,
+                    overflow: "hidden",
+                    textAlign: "left",
+                    pointerEvents: "none",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: `${Math.max(6.5, 7.5 * zoom)}px`,
+                      color: "#59667a",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    Digitally Signed by:
+                  </div>
+                  <div
+                    style={{
+                      fontSize: `${Math.max(8, 9.5 * zoom)}px`,
+                      fontWeight: 700,
+                      color: "#0f245c",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {signaturePreviewMeta?.signerName || "Signer"}
+                  </div>
+                  {signaturePreviewMeta?.reason && (
+                    <div
+                      style={{
+                        fontSize: `${Math.max(6, 7 * zoom)}px`,
+                        color: "#475569",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      Reason: {signaturePreviewMeta.reason}
+                    </div>
+                  )}
+                  <div
+                    style={{
+                      fontSize: `${Math.max(6, 6.8 * zoom)}px`,
+                      fontWeight: 700,
+                      color: "#0071e3",
+                      marginTop: Math.max(1, 2 * zoom),
+                    }}
+                  >
+                    Secured with Digito
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -442,6 +686,14 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           {showProtectedOverlay && pageRedactions.length > 0 && (
             <span style={{ color: "var(--color-primary)", fontWeight: 600 }}>
               {t("viewer.activeRedactions", { count: pageRedactions.length, page: currentPage })}
+            </span>
+          )}
+          {isPdfSignPlacementActive && effectiveSigPlacement.pageNumber !== currentPage && (
+            <span style={{ color: "var(--color-accent)", fontWeight: 600 }}>
+              {t("sign.placementOtherPage", {
+                page: effectiveSigPlacement.pageNumber,
+                current: currentPage,
+              })}
             </span>
           )}
         </div>

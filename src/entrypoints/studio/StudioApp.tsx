@@ -55,7 +55,7 @@ import { exportPortableKeyBackup } from "../../core/crypto/key-backup";
 import { INDONESIAN_PSRE_PROVIDERS } from "../../core/crypto/certificates";
 import { db, StoredIdentity } from "../../core/storage/db";
 import { downloadFile } from "../../shared/utils/download";
-import { DocumentViewer } from "../../shared/components/DocumentViewer";
+import { DocumentViewer, SignaturePlacement } from "../../shared/components/DocumentViewer";
 import { HowToModal } from "../../shared/components/HowToModal";
 import { FeedbackModal } from "../../shared/components/FeedbackModal";
 import { DigitoLogo } from "../../shared/components/DigitoLogo";
@@ -169,12 +169,14 @@ export const StudioApp: React.FC = () => {
 
   // Drag and drop state
   const [isDragOver, setIsDragOver] = useState(false);
+  const [protectSignPlacement, setProtectSignPlacement] = useState<SignaturePlacement | null>(null);
 
   const processProtectFileInput = async (file: File) => {
     setProtectLoading(true);
     setProtectError(null);
     setProtectResult(null);
     setDetectedItems([]);
+    setProtectSignPlacement(null);
 
     try {
       const ab = await file.arrayBuffer();
@@ -215,6 +217,7 @@ export const StudioApp: React.FC = () => {
     setProtectError(null);
     setDetectedItems([]);
     setRedactions([]);
+    setProtectSignPlacement(null);
   };
 
   const handleQuickCreateProfileForProtect = async () => {
@@ -273,17 +276,26 @@ export const StudioApp: React.FC = () => {
         mimeType = "application/pdf";
 
         if (protectAlsoSign && signIdentity?.privateKey && signCertDer) {
+          const sigWidth = signStyle === "custom" ? 275 : 220;
+          const sigHeight = 68;
+          const placement = protectSignPlacement ?? {
+            pageNumber: 1,
+            x: 50,
+            y: 80,
+            width: sigWidth,
+            height: sigHeight,
+          };
           const signedRes = await signPdfDocument(outputBytes, {
             signerName: signIdentity.name,
             privateKey: signIdentity.privateKey,
             certificateDer: signCertDer,
             reason: signReason,
             visualSignature: {
-              pageNumber: 1,
-              x: 50,
-              y: 80,
-              width: signStyle === "custom" ? 275 : 220,
-              height: 68,
+              pageNumber: placement.pageNumber,
+              x: placement.x,
+              y: placement.y,
+              width: sigWidth,
+              height: sigHeight,
               customImage:
                 signStyle === "custom" && signCustomImg
                   ? { bytes: signCustomImg.bytes, kind: signCustomImg.kind }
@@ -391,12 +403,14 @@ export const StudioApp: React.FC = () => {
   const [signImgTextMeta, setSignImgTextMeta] = useState("");
   const [signImgSecureText, setSignImgSecureText] = useState("");
   const [signImgSecurePass, setSignImgSecurePass] = useState("");
+  const [signPlacement, setSignPlacement] = useState<SignaturePlacement | null>(null);
 
   const processSignFileInput = async (file: File) => {
     setSignLoading(true);
     setSignError(null);
     setSignResult(null);
     setSignPreInspection(null);
+    setSignPlacement(null);
 
     try {
       const ab = await file.arrayBuffer();
@@ -465,17 +479,26 @@ export const StudioApp: React.FC = () => {
       }
 
       if (signFile.meta.kind === "pdf") {
+        const sigWidth = signStyle === "custom" ? 275 : 220;
+        const sigHeight = 68;
+        const placement = signPlacement ?? {
+          pageNumber: 1,
+          x: 50,
+          y: 80,
+          width: sigWidth,
+          height: sigHeight,
+        };
         const res = await signPdfDocument(signFile.bytes, {
           signerName: identity.name,
           privateKey: identity.privateKey,
           certificateDer: certRec.der,
           reason: signReason,
           visualSignature: {
-            pageNumber: 1,
-            x: 50,
-            y: 80,
-            width: signStyle === "custom" ? 275 : 220,
-            height: 68,
+            pageNumber: placement.pageNumber,
+            x: placement.x,
+            y: placement.y,
+            width: sigWidth,
+            height: sigHeight,
             customImage:
               signStyle === "custom" && signCustomImg
                 ? { bytes: signCustomImg.bytes, kind: signCustomImg.kind }
@@ -1505,6 +1528,53 @@ export const StudioApp: React.FC = () => {
                               </button>
                             </div>
                           ))}
+
+                        {/* Optional Signature Placement (Protect + Sign PDF) */}
+                        <div
+                          style={{
+                            marginTop: 10,
+                            padding: "8px 10px",
+                            borderRadius: "var(--radius-md)",
+                            border: "1px solid var(--color-border)",
+                            backgroundColor: "rgba(255, 255, 255, 0.55)",
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                            <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-main)" }}>
+                              {t("sign.placementLabel")}
+                            </span>
+                            {protectSignPlacement && (
+                              <button
+                                type="button"
+                                onClick={() => setProtectSignPlacement(null)}
+                                style={{
+                                  background: "none",
+                                  border: "none",
+                                  padding: 0,
+                                  fontSize: "0.6875rem",
+                                  fontWeight: 600,
+                                  color: "var(--color-accent)",
+                                  cursor: "pointer",
+                                  fontFamily: "inherit",
+                                }}
+                              >
+                                {t("sign.placementReset")}
+                              </button>
+                            )}
+                          </div>
+                          <div style={{ fontSize: "0.75rem", color: protectSignPlacement ? "var(--color-accent)" : "var(--color-text-muted)", fontWeight: protectSignPlacement ? 600 : 500, marginTop: 2 }}>
+                            {protectSignPlacement
+                              ? t("sign.placementCustom", {
+                                  page: protectSignPlacement.pageNumber,
+                                  x: protectSignPlacement.x,
+                                  y: protectSignPlacement.y,
+                                })
+                              : t("sign.placementDefault")}
+                          </div>
+                          <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", marginTop: 3, lineHeight: 1.4 }}>
+                            {t("sign.placementHint")}
+                          </div>
+                        </div>
                       </div>
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -1692,6 +1762,22 @@ export const StudioApp: React.FC = () => {
                 watermarkConfig={protectResult && previewMode === "protected" ? null : wmConfig}
                 redactions={protectResult && previewMode === "protected" ? [] : redactions}
                 showProtectedOverlay={previewMode === "protected"}
+                signaturePlacement={protectSignPlacement}
+                signaturePlacementEnabled={
+                  protectAlsoSign &&
+                  protectFile?.meta.kind === "pdf" &&
+                  !(protectResult && previewMode === "protected")
+                }
+                signaturePreviewMeta={{
+                  signerName:
+                    (identities.find((i) => i.id === signSelectedIdentityId) || identities[0])?.name ||
+                    "Signer",
+                  reason: signReason,
+                  width: signStyle === "custom" ? 275 : 220,
+                  height: 68,
+                  customImageUrl: signStyle === "custom" ? signCustomImg?.previewUrl : undefined,
+                }}
+                onSignaturePlacementChange={setProtectSignPlacement}
                 height="640px"
               />
             </div>
@@ -1762,6 +1848,7 @@ export const StudioApp: React.FC = () => {
                         setSignFile(null);
                         setSignResult(null);
                         setSignPreInspection(null);
+                        setSignPlacement(null);
                       }}
                     >
                       <X size={16} />
@@ -1920,6 +2007,60 @@ export const StudioApp: React.FC = () => {
                       </div>
                     )
                   )}
+
+                  {/* Optional Signature Placement (PDF) */}
+                  <div
+                    style={{
+                      marginTop: 12,
+                      padding: "10px 12px",
+                      borderRadius: "var(--radius-md)",
+                      border: "1px solid var(--color-border)",
+                      backgroundColor: "rgba(255, 255, 255, 0.55)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-main)" }}>
+                        {t("sign.placementLabel")}
+                      </span>
+                      {signPlacement && (
+                        <button
+                          type="button"
+                          onClick={() => setSignPlacement(null)}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            padding: 0,
+                            fontSize: "0.6875rem",
+                            fontWeight: 600,
+                            color: "var(--color-accent)",
+                            cursor: "pointer",
+                            fontFamily: "inherit",
+                          }}
+                        >
+                          {t("sign.placementReset")}
+                        </button>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        color: signPlacement ? "var(--color-accent)" : "var(--color-text-muted)",
+                        fontWeight: signPlacement ? 600 : 500,
+                        marginTop: 3,
+                      }}
+                    >
+                      {signPlacement
+                        ? t("sign.placementCustom", {
+                            page: signPlacement.pageNumber,
+                            x: signPlacement.x,
+                            y: signPlacement.y,
+                          })
+                        : t("sign.placementDefault")}
+                    </div>
+                    <div style={{ fontSize: "0.6875rem", color: "var(--color-text-subtle)", marginTop: 3, lineHeight: 1.4 }}>
+                      {t("sign.placementHint")}
+                    </div>
+                  </div>
                 </div>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
@@ -2024,6 +2165,18 @@ export const StudioApp: React.FC = () => {
               }
               filename={signFile?.meta.name}
               showProtectedOverlay={false}
+              signaturePlacement={signPlacement}
+              signaturePlacementEnabled={signFile?.meta.kind === "pdf" && !signResult}
+              signaturePreviewMeta={{
+                signerName:
+                  (identities.find((i) => i.id === signSelectedIdentityId) || identities[0])?.name ||
+                  "Signer",
+                reason: signReason,
+                width: signStyle === "custom" ? 275 : 220,
+                height: 68,
+                customImageUrl: signStyle === "custom" ? signCustomImg?.previewUrl : undefined,
+              }}
+              onSignaturePlacementChange={setSignPlacement}
               height="600px"
             />
           </div>

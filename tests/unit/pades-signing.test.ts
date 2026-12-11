@@ -139,4 +139,34 @@ describe("PAdES Digital Signing & Verification Engine", () => {
     expect(analysis.decision).toBe("post_signature_modification");
     expect(analysis.canBeMarkedVerified).toBe(false); // Strict fail-closed!
   });
+
+  it("signs a multi-page PDF with custom signature placement on page 2 and verifies cleanly", async () => {
+    const { keyPair, cert } = await createTestIdentity();
+
+    const doc = await PDFDocument.create();
+    const p1 = doc.addPage([595, 842]);
+    p1.drawText("Contract Page 1", { x: 50, y: 780 });
+    const p2 = doc.addPage([595, 842]);
+    p2.drawText("Contract Page 2 - Sign Here", { x: 50, y: 780 });
+    const sourceBytes = await doc.save();
+
+    const signResult = await signPdfDocument(sourceBytes, {
+      signerName: "Alice Signer",
+      privateKey: keyPair.privateKey,
+      certificateDer: cert.rawData,
+      reason: "Custom Placement Test",
+      visualSignature: {
+        pageNumber: 2,
+        x: 320,
+        y: 120,
+        width: 220,
+        height: 68,
+      },
+    });
+
+    const verification = await verifyPdfSignatures(signResult.signedBytes);
+    expect(verification.length).toBe(1);
+    expect(verification[0].documentIntegrity).toBe("valid");
+    expect(verification[0].errors.length).toBe(0);
+  });
 });
