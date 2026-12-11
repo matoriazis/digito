@@ -276,14 +276,15 @@ export const StudioApp: React.FC = () => {
         mimeType = "application/pdf";
 
         if (protectAlsoSign && signIdentity?.privateKey && signCertDer) {
-          const sigWidth = signStyle === "custom" ? 275 : 220;
-          const sigHeight = 68;
+          const defaultSigWidth = signStyle === "custom" ? 275 : 220;
+          const defaultSigHeight = 68;
+          const minSigWidth = signStyle === "custom" ? 210 : 170;
           const placement = protectSignPlacement ?? {
             pageNumber: 1,
             x: 50,
             y: 80,
-            width: sigWidth,
-            height: sigHeight,
+            width: defaultSigWidth,
+            height: defaultSigHeight,
           };
           const signedRes = await signPdfDocument(outputBytes, {
             signerName: signIdentity.name,
@@ -294,8 +295,8 @@ export const StudioApp: React.FC = () => {
               pageNumber: placement.pageNumber,
               x: placement.x,
               y: placement.y,
-              width: sigWidth,
-              height: sigHeight,
+              width: Math.max(minSigWidth, placement.width),
+              height: Math.max(56, placement.height),
               customImage:
                 signStyle === "custom" && signCustomImg
                   ? { bytes: signCustomImg.bytes, kind: signCustomImg.kind }
@@ -479,14 +480,15 @@ export const StudioApp: React.FC = () => {
       }
 
       if (signFile.meta.kind === "pdf") {
-        const sigWidth = signStyle === "custom" ? 275 : 220;
-        const sigHeight = 68;
+        const defaultSigWidth = signStyle === "custom" ? 275 : 220;
+        const defaultSigHeight = 68;
+        const minSigWidth = signStyle === "custom" ? 210 : 170;
         const placement = signPlacement ?? {
           pageNumber: 1,
           x: 50,
           y: 80,
-          width: sigWidth,
-          height: sigHeight,
+          width: defaultSigWidth,
+          height: defaultSigHeight,
         };
         const res = await signPdfDocument(signFile.bytes, {
           signerName: identity.name,
@@ -497,8 +499,8 @@ export const StudioApp: React.FC = () => {
             pageNumber: placement.pageNumber,
             x: placement.x,
             y: placement.y,
-            width: sigWidth,
-            height: sigHeight,
+            width: Math.max(minSigWidth, placement.width),
+            height: Math.max(56, placement.height),
             customImage:
               signStyle === "custom" && signCustomImg
                 ? { bytes: signCustomImg.bytes, kind: signCustomImg.kind }
@@ -1568,6 +1570,8 @@ export const StudioApp: React.FC = () => {
                                   page: protectSignPlacement.pageNumber,
                                   x: protectSignPlacement.x,
                                   y: protectSignPlacement.y,
+                                  w: protectSignPlacement.width,
+                                  h: protectSignPlacement.height,
                                 })
                               : t("sign.placementDefault")}
                           </div>
@@ -2054,6 +2058,8 @@ export const StudioApp: React.FC = () => {
                             page: signPlacement.pageNumber,
                             x: signPlacement.x,
                             y: signPlacement.y,
+                            w: signPlacement.width,
+                            h: signPlacement.height,
                           })
                         : t("sign.placementDefault")}
                     </div>

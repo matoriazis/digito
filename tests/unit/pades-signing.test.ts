@@ -169,4 +169,46 @@ describe("PAdES Digital Signing & Verification Engine", () => {
     expect(verification[0].documentIntegrity).toBe("valid");
     expect(verification[0].errors.length).toBe(0);
   });
+
+  it("enforces minimum visual signature dimensions and supports enlarged resized blocks", async () => {
+    const { keyPair, cert } = await createTestIdentity();
+
+    const doc = await PDFDocument.create();
+    doc.addPage([595, 842]);
+    const sourceBytes = await doc.save();
+
+    // Too-small request should be clamped safely inside signer without failing
+    const smallRes = await signPdfDocument(sourceBytes, {
+      signerName: "Alice Signer with a Long Name",
+      privateKey: keyPair.privateKey,
+      certificateDer: cert.rawData,
+      reason: "Minimum size enforcement check",
+      visualSignature: {
+        pageNumber: 1,
+        x: 40,
+        y: 60,
+        width: 50,
+        height: 20,
+      },
+    });
+    const smallVerify = await verifyPdfSignatures(smallRes.signedBytes);
+    expect(smallVerify[0].documentIntegrity).toBe("valid");
+
+    // Enlarged resized signature block
+    const largeRes = await signPdfDocument(sourceBytes, {
+      signerName: "Alice Signer",
+      privateKey: keyPair.privateKey,
+      certificateDer: cert.rawData,
+      reason: "Enlarged signature block",
+      visualSignature: {
+        pageNumber: 1,
+        x: 80,
+        y: 200,
+        width: 360,
+        height: 120,
+      },
+    });
+    const largeVerify = await verifyPdfSignatures(largeRes.signedBytes);
+    expect(largeVerify[0].documentIntegrity).toBe("valid");
+  });
 });

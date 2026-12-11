@@ -42,7 +42,15 @@ export async function signPdfDocument(
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-    const { x, y, width, height, customImage } = options.visualSignature;
+    const { x, y, customImage } = options.visualSignature;
+    const minW = customImage ? 210 : 170;
+    const minH = 56;
+    const width = Math.max(minW, options.visualSignature.width);
+    const height = Math.max(minH, options.visualSignature.height);
+
+    const baseW = customImage ? 275 : 220;
+    const textScale = Math.max(0.82, Math.min(1.5, Math.min(width / baseW, height / 68)));
+
     targetPage.drawRectangle({
       x,
       y,
@@ -55,16 +63,18 @@ export async function signPdfDocument(
     });
 
     // Left navy accent bar
+    const barW = Math.max(3, Math.round(3.5 * textScale * 10) / 10);
     targetPage.drawRectangle({
       x,
       y,
-      width: 3.5,
+      width: barW,
       height,
       color: rgb(0.06, 0.09, 0.16),
       opacity: 1,
     });
 
-    let textX = x + 10;
+    const padX = Math.max(8, 10 * textScale);
+    let textX = x + padX;
 
     if (customImage) {
       let imgBytes = customImage.bytes;
@@ -88,7 +98,7 @@ export async function signPdfDocument(
       }
 
       const embeddedSig = isPng ? await pdfDoc.embedPng(imgBytes) : await pdfDoc.embedJpg(imgBytes);
-      const imgAreaW = Math.min(width * 0.4, 92);
+      const imgAreaW = Math.min(width * 0.36, 130);
       const imgAreaH = height - 12;
       const dims = embeddedSig.scale(1);
       const scale = Math.min(imgAreaW / dims.width, imgAreaH / dims.height);
@@ -96,50 +106,64 @@ export async function signPdfDocument(
       const drawH = dims.height * scale;
 
       targetPage.drawImage(embeddedSig, {
-        x: x + 9 + (imgAreaW - drawW) / 2,
+        x: x + barW + 5 + (imgAreaW - drawW) / 2,
         y: y + 6 + (imgAreaH - drawH) / 2,
         width: drawW,
         height: drawH,
       });
 
-      textX = x + 14 + imgAreaW;
+      textX = x + barW + 10 + imgAreaW;
     }
 
-    targetPage.drawText("Digitally Signed by:", {
+    const availableTextW = Math.max(60, x + width - textX - 8);
+    const fitText = (str: string, f: typeof font, size: number) => {
+      if (f.widthOfTextAtSize(str, size) <= availableTextW) return str;
+      let s = str;
+      while (s.length > 3 && f.widthOfTextAtSize(s + "...", size) > availableTextW) {
+        s = s.slice(0, -1);
+      }
+      return s + "...";
+    };
+
+    const labelSize = 7.5 * textScale;
+    const nameSize = 9.5 * textScale;
+    const metaSize = 7 * textScale;
+    const footerSize = 6.5 * textScale;
+
+    targetPage.drawText(fitText("Digitally Signed by:", font, labelSize), {
       x: textX,
-      y: y + height - 15,
-      size: 7.5,
+      y: y + height - height * 0.22,
+      size: labelSize,
       font,
       color: rgb(0.35, 0.4, 0.48),
     });
-    targetPage.drawText(options.signerName, {
+    targetPage.drawText(fitText(options.signerName, fontBold, nameSize), {
       x: textX,
-      y: y + height - 27,
-      size: 9.5,
+      y: y + height - height * 0.40,
+      size: nameSize,
       font: fontBold,
       color: rgb(0.06, 0.14, 0.36),
     });
-    targetPage.drawText(`Date: ${dateIso.slice(0, 19).replace("T", " ")} UTC`, {
+    targetPage.drawText(fitText(`Date: ${dateIso.slice(0, 19).replace("T", " ")} UTC`, font, metaSize), {
       x: textX,
-      y: y + height - 38,
-      size: 7,
+      y: y + height - height * 0.56,
+      size: metaSize,
       font,
       color: rgb(0.35, 0.4, 0.48),
     });
     if (options.reason) {
-      const trimmedReason = options.reason.length > 36 ? options.reason.slice(0, 34) + "..." : options.reason;
-      targetPage.drawText(`Reason: ${trimmedReason}`, {
+      targetPage.drawText(fitText(`Reason: ${options.reason}`, font, metaSize), {
         x: textX,
-        y: y + height - 48,
-        size: 7,
+        y: y + height - height * 0.71,
+        size: metaSize,
         font,
         color: rgb(0.35, 0.4, 0.48),
       });
     }
-    targetPage.drawText("Secured with Digito", {
+    targetPage.drawText(fitText("Secured with Digito", fontBold, footerSize), {
       x: textX,
-      y: y + 6,
-      size: 6.5,
+      y: y + Math.max(5, height * 0.09),
+      size: footerSize,
       font: fontBold,
       color: rgb(0.15, 0.39, 0.92),
     });

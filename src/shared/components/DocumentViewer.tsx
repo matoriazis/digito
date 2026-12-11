@@ -78,7 +78,17 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
     startPdfX: number;
     startPdfY: number;
   } | null>(null);
+  const resizeStateRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    startPdfX: number;
+    startPdfY: number;
+    startWidth: number;
+    startHeight: number;
+  } | null>(null);
   const [isDraggingSig, setIsDraggingSig] = useState(false);
+  const [isResizingSig, setIsResizingSig] = useState(false);
 
   const [pdfDoc, setPdfDoc] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -205,27 +215,51 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
   // Interactive PDF signature placement helpers
   const isPdfSignPlacementActive = signaturePlacementEnabled && mimeType === "application/pdf";
-  const sigWidth = signaturePreviewMeta?.width ?? signaturePlacement?.width ?? 220;
-  const sigHeight = signaturePreviewMeta?.height ?? signaturePlacement?.height ?? 68;
+  const hasCustomImg = Boolean(signaturePreviewMeta?.customImageUrl);
+  const minSigWidth = hasCustomImg ? 210 : 170;
+  const minSigHeight = 56;
+  const defaultSigWidth = signaturePreviewMeta?.width ?? (hasCustomImg ? 275 : 220);
+  const defaultSigHeight = signaturePreviewMeta?.height ?? 68;
 
   const clampPlacement = useCallback(
-    (rawX: number, rawY: number, pageNumber: number): SignaturePlacement => {
-      const maxX = Math.max(0, pageSize.width - sigWidth);
-      const maxY = Math.max(0, pageSize.height - sigHeight);
+    (
+      rawX: number,
+      rawY: number,
+      pageNumber: number,
+      rawW: number,
+      rawH: number
+    ): SignaturePlacement => {
+      const maxW = Math.max(minSigWidth, Math.min(460, pageSize.width));
+      const maxH = Math.max(minSigHeight, Math.min(200, pageSize.height));
+      const width = Math.round(Math.max(minSigWidth, Math.min(maxW, rawW)));
+      const height = Math.round(Math.max(minSigHeight, Math.min(maxH, rawH)));
+      const maxX = Math.max(0, pageSize.width - width);
+      const maxY = Math.max(0, pageSize.height - height);
       return {
         pageNumber,
         x: Math.round(Math.max(0, Math.min(maxX, rawX))),
         y: Math.round(Math.max(0, Math.min(maxY, rawY))),
-        width: sigWidth,
-        height: sigHeight,
+        width,
+        height,
       };
     },
-    [pageSize.width, pageSize.height, sigWidth, sigHeight]
+    [pageSize.width, pageSize.height, minSigWidth, minSigHeight]
   );
 
   const effectiveSigPlacement: SignaturePlacement = signaturePlacement
-    ? clampPlacement(signaturePlacement.x, signaturePlacement.y, signaturePlacement.pageNumber)
-    : clampPlacement(50, 80, 1);
+    ? clampPlacement(
+        signaturePlacement.x,
+        signaturePlacement.y,
+        signaturePlacement.pageNumber,
+        signaturePlacement.width,
+        signaturePlacement.height
+      )
+    : clampPlacement(50, 80, 1, defaultSigWidth, defaultSigHeight);
+
+  const sigWidth = effectiveSigPlacement.width;
+  const sigHeight = effectiveSigPlacement.height;
+  const sigBaseW = hasCustomImg ? 275 : 220;
+  const sigTextScale = Math.max(0.82, Math.min(1.5, Math.min(sigWidth / sigBaseW, sigHeight / 68)));
 
   const handlePageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isPdfSignPlacementActive || !onSignaturePlacementChange || !pageWrapperRef.current) return;
@@ -236,7 +270,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
     const topPx = clickY - (sigHeight * zoom) / 2;
     const pdfX = leftPx / zoom;
     const pdfY = pageSize.height - topPx / zoom - sigHeight;
-    onSignaturePlacementChange(clampPlacement(pdfX, pdfY, currentPage));
+    onSignaturePlacementChange(clampPlacement(pdfX, pdfY, currentPage, sigWidth, sigHeight));
   };
 
   const handleSigPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -261,7 +295,9 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
     const dxPdf = (e.clientX - drag.startClientX) / zoom;
     const dyPdf = (e.clientY - drag.startClientY) / zoom;
     // Screen Y increases downward, PDF Y increases upward
-    onSignaturePlacementChange(clampPlacement(drag.startPdfX + dxPdf, drag.startPdfY - dyPdf, currentPage));
+    onSignaturePlacementChange(
+      clampPlacement(drag.startPdfX + dxPdf, drag.startPdfY - dyPdf, currentPage, sigWidth, sigHeight)
+    );
   };
 
   const handleSigPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -273,6 +309,59 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
     }
     dragStateRef.current = null;
     setIsDraggingSig(false);
+  };
+
+  const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isPdfSignPlacementActive || !onSignaturePlacementChange) return;
+    e.stopPropagation();
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    resizeStateRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startPdfX: effectiveSigPlacement.x,
+      startPdfY: effectiveSigPlacement.y,
+      startWidth: effectiveSigPlacement.width,
+      startHeight: effectiveSigPlacement.height,
+    };
+    setIsResizingSig(true);
+  };
+
+  const handleResizePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rs = resizeStateRef.current;
+    if (!rs || rs.pointerId !== e.pointerId || !onSignaturePlacementChange) return;
+    e.stopPropagation();
+    const dxPdf = (e.clientX - rs.startClientX) / zoom;
+    const dyPdf = (e.clientY - rs.startClientY) / zoom;
+
+    // Keep top-left corner fixed while dragging bottom-right corner
+    const topPdf = rs.startPdfY + rs.startHeight;
+    const maxWFromX = Math.max(minSigWidth, Math.min(460, pageSize.width - rs.startPdfX));
+    const maxHFromTop = Math.max(minSigHeight, Math.min(200, topPdf));
+
+    const nextWidth = Math.round(Math.max(minSigWidth, Math.min(maxWFromX, rs.startWidth + dxPdf)));
+    const nextHeight = Math.round(Math.max(minSigHeight, Math.min(maxHFromTop, rs.startHeight + dyPdf)));
+    const nextPdfY = Math.round(Math.max(0, topPdf - nextHeight));
+
+    onSignaturePlacementChange({
+      pageNumber: currentPage,
+      x: rs.startPdfX,
+      y: nextPdfY,
+      width: nextWidth,
+      height: nextHeight,
+    });
+  };
+
+  const handleResizePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rs = resizeStateRef.current;
+    if (!rs || rs.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    resizeStateRef.current = null;
+    setIsResizingSig(false);
   };
 
   // If no document is loaded
@@ -546,11 +635,11 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   width: sigWidth * zoom,
                   height: sigHeight * zoom,
                   backgroundColor: "rgba(250, 252, 255, 0.94)",
-                  border: isDraggingSig
+                  border: isDraggingSig || isResizingSig
                     ? "2px solid var(--color-accent)"
                     : "1.5px dashed var(--color-accent)",
-                  borderLeft: `${Math.max(3, 3.5 * zoom)}px solid #0f172a`,
-                  boxShadow: isDraggingSig
+                  borderLeft: `${Math.max(3, 3.5 * sigTextScale * zoom)}px solid #0f172a`,
+                  boxShadow: isDraggingSig || isResizingSig
                     ? "0 8px 20px rgba(0, 113, 227, 0.28)"
                     : "0 4px 12px rgba(0, 113, 227, 0.18)",
                   cursor: isDraggingSig ? "grabbing" : "grab",
@@ -559,13 +648,13 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   boxSizing: "border-box",
                   display: "flex",
                   alignItems: "center",
-                  padding: `${Math.max(3, 5 * zoom)}px ${Math.max(6, 9 * zoom)}px`,
-                  gap: Math.max(4, 6 * zoom),
+                  padding: `${Math.max(3, 5 * sigTextScale * zoom)}px ${Math.max(6, 9 * sigTextScale * zoom)}px`,
+                  gap: Math.max(4, 6 * sigTextScale * zoom),
                   zIndex: 5,
                   lineHeight: 1.2,
                 }}
               >
-                {/* Floating Drag Tag */}
+                {/* Floating Drag / Size Tag */}
                 <div
                   style={{
                     position: "absolute",
@@ -586,7 +675,11 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   }}
                 >
                   <Move size={10} />
-                  <span>{t("sign.placementDragHint")}</span>
+                  <span>
+                    {isResizingSig
+                      ? `${sigWidth} × ${sigHeight} pt`
+                      : t("sign.placementDragHint")}
+                  </span>
                 </div>
 
                 {signaturePreviewMeta?.customImageUrl && (
@@ -595,7 +688,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                     alt=""
                     draggable={false}
                     style={{
-                      maxWidth: Math.min(sigWidth * 0.38, 88) * zoom,
+                      maxWidth: Math.min(sigWidth * 0.36, 130) * zoom,
                       maxHeight: (sigHeight - 12) * zoom,
                       objectFit: "contain",
                       flexShrink: 0,
@@ -615,7 +708,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 >
                   <div
                     style={{
-                      fontSize: `${Math.max(6.5, 7.5 * zoom)}px`,
+                      fontSize: `${Math.max(6, 7.5 * sigTextScale * zoom)}px`,
                       color: "#59667a",
                       whiteSpace: "nowrap",
                       overflow: "hidden",
@@ -626,7 +719,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   </div>
                   <div
                     style={{
-                      fontSize: `${Math.max(8, 9.5 * zoom)}px`,
+                      fontSize: `${Math.max(7.5, 9.5 * sigTextScale * zoom)}px`,
                       fontWeight: 700,
                       color: "#0f245c",
                       whiteSpace: "nowrap",
@@ -639,7 +732,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   {signaturePreviewMeta?.reason && (
                     <div
                       style={{
-                        fontSize: `${Math.max(6, 7 * zoom)}px`,
+                        fontSize: `${Math.max(5.8, 7 * sigTextScale * zoom)}px`,
                         color: "#475569",
                         whiteSpace: "nowrap",
                         overflow: "hidden",
@@ -651,15 +744,43 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   )}
                   <div
                     style={{
-                      fontSize: `${Math.max(6, 6.8 * zoom)}px`,
+                      fontSize: `${Math.max(5.5, 6.5 * sigTextScale * zoom)}px`,
                       fontWeight: 700,
                       color: "#0071e3",
-                      marginTop: Math.max(1, 2 * zoom),
+                      marginTop: Math.max(1, 2 * sigTextScale * zoom),
                     }}
                   >
                     Secured with Digito
                   </div>
                 </div>
+
+                {/* Bottom-Right Resize Handle */}
+                <div
+                  role="slider"
+                  aria-label="Resize signature block"
+                  aria-valuemin={minSigWidth}
+                  aria-valuemax={460}
+                  aria-valuenow={sigWidth}
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={handleResizePointerDown}
+                  onPointerMove={handleResizePointerMove}
+                  onPointerUp={handleResizePointerUp}
+                  onPointerCancel={handleResizePointerUp}
+                  style={{
+                    position: "absolute",
+                    right: -5,
+                    bottom: -5,
+                    width: 14,
+                    height: 14,
+                    borderRadius: 4,
+                    backgroundColor: "var(--color-accent)",
+                    border: "2px solid #ffffff",
+                    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.25)",
+                    cursor: "nwse-resize",
+                    touchAction: "none",
+                    zIndex: 6,
+                  }}
+                />
               </div>
             )}
           </div>
