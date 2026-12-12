@@ -2,6 +2,7 @@
   "name": "securedocs",
   "version": "1.0.3",
   "private": true,
+  "license": "MIT",
   "description": "Privacy-first Chrome Extension for identity-document protection, PDF digital signing, signature verification, and local file encryption",
   "type": "module",
   "scripts": {
