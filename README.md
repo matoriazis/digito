@@ -1,113 +1,153 @@
-# Digito — A Secure Document Tools
+<div align="center">
 
-**Privacy-first, 100% offline-first Chrome Extension (Manifest V3) for identity-document protection, PAdES digital signing, tamper verification, local file encryption, and PDF utilities.**
+<img src="public/icons/icon-128.png" alt="Digito logo" width="112" />
 
-> **Zero-Transmission Architecture:** Every operation runs locally inside your browser using Web Crypto API, WebAssembly (`hash-wasm`), PDF.js, and `pdf-lib`. Original documents, passwords, and cryptographic private keys never leave your device.
+# Digito: A Secure Document Tools
 
----
+**Protect, sign, verify, and encrypt sensitive documents—without ever leaving your device.**
 
-## Key Features
+Watermark ID cards, redact personal data permanently, sign PDFs with PAdES cryptography,<br />
+detect tampered stamps, and lock files locally inside Chrome. Zero cloud uploads.
 
-### 1. Identity Document Protection (`Protect`)
-- **Purpose-Bound Watermarking:** Diagonal, centered, or repeated grid watermarks with custom text, recipient, purpose, date, opacity, color, font size, and automatic multi-line wrapping scaled safely inside page bounds.
-- **Sensitive Data Detection & Masking:** Automatic detection of sensitive fields (e.g., 16-digit NIK, dates, addresses) plus custom redaction boxes.
-- **Irreversible Redaction & Scrubbing:** Eliminates underlying PDF text-stream data and flattens redactions into opaque geometry; strips document metadata (`Author`, `Title`, etc.).
-- **One-Step Protect & Sign:** Optional *"Sign this document at once"* workflow to protect and cryptographically sign in one action.
+[![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4493F8?style=flat-square&logo=googlechrome&logoColor=white)](public/manifest.json)
+[![Version](https://img.shields.io/badge/version-1.0.3-0f172a?style=flat-square)](package.json)
+[![Offline First](https://img.shields.io/badge/processing-100%25%20offline-16a34a?style=flat-square)](#security-architecture)
+[![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 
-### 2. Digital Signing (`Sign`)
-- **PAdES B-B Compliant PDF Signing:** RFC 5652 detached CMS `SignedData` using Web Crypto ECDSA (`P-256`) and `SHA-256` with proper `/ByteRange` isolation.
-- **Interactive Signature Placement & Resizing:** Optional click-to-place, drag-to-move, and corner-resize visual signature block on multi-page PDF previews (with enforced minimum readable dimensions and default fallback).
-- **Custom Signature Image & Re-sign:** Supports Default Digito Stamp or custom PNG/JPG/WebP signature images, plus a **Re-sign This Document** flow.
-- **Signed Images:** Digitally sign PNG, JPG, and WebP images with embedded ECDSA signatures, public metadata notes, and optional password-locked hidden secure text.
+<sub>**English &amp; Bahasa Indonesia UI built in** (`EN` / `ID` toggle)</sub>
 
-### 3. Independent Verification & Anti-Tamper Audit (`Verify`)
-- **Cryptographic Verification:** Validates `/ByteRange` hashes, CMS signatures, and embedded X.509 certificates.
-- **Anti-Overlay & Tamper Detection:** Inspects incremental PDF revisions and fails closed when post-signature edits (`POST_SIGNATURE_MODIFICATION`) or unbacked visual stamps (`UNSIGNED_VISUAL_MARKS`) are detected.
-- **Image Verification & Secure-Text Unlock:** Verifies Digito-signed images and unlocks password-protected hidden notes.
+<br />
 
-### 4. Local File Encryption (`.sdoc`) & Key Management
-- **Authenticated Encryption (`.sdoc`):** Encrypts files with **AES-256-GCM** and memory-hard **Argon2id** key derivation, authenticating the full container header as Associated Data (AAD).
-- **Cryptographic Profiles (`IndexedDB`):** Generate ECDSA P-256 identities and self-signed X.509 certificates locally via `SecureDocsDB`.
-- **Portable Key Backups (`.skey`):** Export and restore extractable private keys and certificates in Argon2id + AES-256-GCM encrypted `.skey` files.
+<a href="#get-started"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-4493F8?style=for-the-badge" height="38"></a>
+<a href="https://mattoworks.com/digito/privacy"><img alt="Privacy Policy" src="https://img.shields.io/badge/Privacy%20Policy-0f172a?style=for-the-badge" height="38"></a>
+<a href="mailto:contact@mattoworks.com"><img alt="Contact Mattoworks" src="https://img.shields.io/badge/Contact%20Us-2563eb?style=for-the-badge" height="38"></a>
 
-### 5. Offline PDF Utilities (`PDF Tools`)
-- **Compress PDF:** Lossless structural object-stream optimization and rasterized compression modes.
-- **Merge, Split, Rotate & Images to PDF:** Reorder, combine, extract pages, rotate pages, and convert images into PDFs completely offline.
-- **Upcoming:** Bidirectional local **Converter** (Word, Excel, PowerPoint ⇄ PDF).
+<br /><br />
 
----
+<img src="docs/store-assets/promo-marquee-1400x560.jpg" alt="Digito overview: Protect & Redact, PAdES Digital Sign, Verify & Anti-Tamper, and PDF Tools" width="960" />
 
-## Privacy & Minimal Permissions
+<sub>Digito's local-only security workspace: zero external API calls, single <code>storage</code> permission, and verifiable cryptography in the browser.</sub>
 
-Digito requests only **one** extension permission in `public/manifest.json`:
-- `storage` — Used strictly to store local cryptographic profiles, X.509 certificates, and UI language preferences (`EN` / `ID`) on your device.
-- **Zero telemetry, zero analytics, and zero external network requests.** File downloads use local browser `Blob` URLs (`URL.createObjectURL`).
+</div>
 
----
+## What Digito does
 
-## Tech Stack
+Need to send a scan of your ID card, sign a PDF contract, verify whether a signed file was altered, or lock sensitive records before sharing—without trusting an unknown web converter?
 
-- **UI:** React 18, TypeScript, Vite, Lucide Icons
-- **Cryptography:** Web Crypto API (ECDSA P-256, SHA-256, AES-256-GCM), `hash-wasm` (Argon2id), `@peculiar/x509`, `@peculiar/asn1-cms`, `pkijs`
-- **PDF & Compression:** `pdf-lib`, `pdfjs-dist`, `pako`
-- **Local Storage:** Dexie (`IndexedDB`) & `chrome.storage.local`
-- **Testing:** Vitest (unit & end-to-end tests)
+**Digito** runs the entire document security pipeline inside your browser's sandboxed memory. Original PDFs, images, passwords, and private signing keys never touch a remote server. Every export is processed locally using Web Crypto API, WebAssembly (`hash-wasm`), `pdf-lib`, and PDF.js, with minimal extension permissions (`storage` only).
 
----
+<a id="get-started"></a>
 
-## Getting Started
+## Get started
 
-### Prerequisites
-- **Node.js** >= 20
-- **npm** >= 10
+### Option 1: Load Unpacked from Source
 
-### Installation & Scripts
+With **Node.js >= 20** and **npm >= 10** installed:
+
 ```bash
-# Install dependencies
+git clone <repository-url>
+cd sedocs
 npm install
-
-# Run unit & E2E tests
-npm test
-
-# Type-check TypeScript
-npm run typecheck
-
-# Lint source code
-npm run lint
-
-# Build production extension into dist/
 npm run build
+```
 
-# Build and create release archive (digito-extension-v1.0.3.zip)
+Then load the compiled `dist/` folder in Google Chrome:
+
+1. Open `chrome://extensions/` in Chrome.
+2. Turn on **Developer mode** (top-right).
+3. Click **Load unpacked** and select the `dist/` directory.
+4. Pin **Digito** from the Chrome toolbar to launch the quick popup or full **Digito Workspace**.
+
+### Option 2: Build a Release Archive
+
+To verify the full test suite and generate a store-ready archive (`digito-extension-v1.0.3.zip`):
+
+```bash
+npm run typecheck
+npm test
 npm run package
 ```
 
-### Load Unpacked in Chrome
-1. Run `npm run build`.
-2. Open `chrome://extensions/` in Google Chrome.
-3. Enable **Developer mode** (top-right).
-4. Click **Load unpacked** and select the generated `dist/` folder.
+## Showcases
 
----
+Each tool operates strictly client-side and fails closed when cryptographic verification or structural integrity checks detect anomalies.
+
+### Protect & Redact: Purpose-bound watermarks with permanent pixel flattening
+
+<img src="docs/store-assets/screenshot-1-protect-1280x800.jpg" alt="Digito Protect tab showing diagonal verification watermark, permanent NIK and date-of-birth redaction boxes, and one-step sign checklist" width="840" />
+
+Auto-detects sensitive patterns (16-digit NIK, dates of birth, addresses) in PDFs, strips matching underlying text streams, flattens opaque redaction boxes, scrubs document metadata, and wraps multi-line watermarks safely within 82% of page bounds. Supports **Protect & Sign at Once** in a single step.
+
+### PAdES Digital Signing: RFC 5652 signatures with custom placement & resize
+
+<img src="docs/store-assets/screenshot-2-sign-1280x800.jpg" alt="Digito Sign tab displaying ECDSA P-256 profile selection, PAdES reason input, and visual signature stamp" width="840" />
+
+Signs PDFs using Web Crypto **ECDSA P-256** and **SHA-256** with proper `/ByteRange` isolation and detached CMS `SignedData`. Click anywhere on the PDF preview to place the signature block, drag to reposition, drag the bottom-right corner to resize (with enforced readable minimums), attach a custom PNG/JPG/WebP signature image, or **Re-sign** without re-uploading.
+
+> Digito also signs PNG, JPG, and WebP images with embedded ECDSA metadata and optional password-locked hidden text.
+
+### Verify & Anti-Tamper: Independent ByteRange and overlay audit
+
+<img src="docs/store-assets/screenshot-3-verify-1280x800.jpg" alt="Digito Verify tab showing valid SHA-256 ByteRange integrity, clean incremental revision audit, and decrypted secure-text note" width="840" />
+
+Performs an independent cryptographic and structural audit of signed PDFs and Digito-signed images. Flags unsigned visual stamps (`UNSIGNED_VISUAL_MARKS`) and post-signature incremental edits (`POST_SIGNATURE_MODIFICATION`), locking verification status strictly fail-closed whenever tampering is detected.
+
+### Encrypt & Key Management: Authenticated `.sdoc` containers and `.skey` backups
+
+<img src="docs/store-assets/screenshot-5-encrypt-1280x800.jpg" alt="Digito Encrypt and Key Management workspace showing AES-256-GCM parameters, local ECDSA profile card, and encrypted .skey backup controls" width="840" />
+
+Wraps files into authenticated `.sdoc` containers using **AES-256-GCM** and memory-hard **Argon2id** key derivation with full header Associated Data (AAD). Generates local X.509 certificates and ECDSA keys stored in sandboxed `IndexedDB` (`SecureDocsDB`), with optional password-encrypted portable `.skey` backups.
+
+### PDF Tools & Upcoming Converter: Everyday PDF utilities offline
+
+<img src="docs/store-assets/screenshot-4-converter-1280x800.jpg" alt="Digito PDF Tools panel highlighting Compress, Merge, Split, Rotate, Images to PDF, and the upcoming bidirectional Converter" width="840" />
+
+Compress, merge, split, rotate, and convert images into PDFs locally—plus an upcoming **Converter** for bidirectional Word, Excel, and PowerPoint ⇄ PDF conversions inside your browser.
+
+<a id="security-architecture"></a>
+
+## Security & Privacy Architecture
+
+Digito is designed around verifiable client-side constraints:
+
+| Component | Implementation | Location |
+| :--- | :--- | :--- |
+| **Extension Permissions** | Single minimal permission (`storage` only; exports use `Blob` URLs) | [manifest.json](public/manifest.json) |
+| **Identity Protection** | Stream text scrubbing, opaque redaction, auto-wrapped watermarks | [identity-engine.ts](src/features/identity-protection/identity-engine.ts) |
+| **PDF Digital Signing** | RFC 5652 / PAdES B-B detached CMS `SignedData`, ECDSA P-256 + SHA-256 | [signer.ts](src/core/pades/signer.ts) |
+| **Tamper Analysis** | `/ByteRange` verification, incremental revision & anti-overlay checks | [tamper-analyzer.ts](src/core/pades/tamper-analyzer.ts) |
+| **File Encryption** | Authenticated `.sdoc` container (`AES-256-GCM` + `Argon2id` KDF + AAD) | [sdoc.ts](src/core/crypto/sdoc.ts) |
+| **Key Storage & Backup** | Sandboxed `IndexedDB` (`SecureDocsDB`) & encrypted `.skey` recovery | [key-service.ts](src/core/crypto/key-service.ts) |
+| **Signed Images** | Embedded ECDSA signatures + password-locked hidden notes | [image-signing.ts](src/core/crypto/image-signing.ts) |
+
+Full privacy documentation is published at **[mattoworks.com/digito/privacy](https://mattoworks.com/digito/privacy)**.
+
+## Development & Testing
+
+| Command | Purpose |
+| :--- | :--- |
+| `npm run dev` | Start Vite development server |
+| `npm run typecheck` | Run strict TypeScript checking (`tsc --noEmit`) |
+| `npm run lint` | Lint source files with ESLint |
+| `npm test` | Run unit & end-to-end tests (`vitest run`) |
+| `npm run build` | Type-check and bundle extension into `dist/` |
+| `npm run package` | Build and create `digito-extension-v1.0.3.zip` |
+
+## Documentation & Support
+
+- **[Privacy Policy](https://mattoworks.com/digito/privacy):** Data handling, single-purpose disclosure, and permission model.
+- **Built-in Help & Feedback:** Accessible directly from the extension header (`?` guide modal and Feedback modal).
+- **Email Support & Security Disclosures:** [contact@mattoworks.com](mailto:contact@mattoworks.com)
 
 ## Contributing
 
-Contributions, bug reports, and feature suggestions are welcome!
-1. Fork the repository and create your branch (`git checkout -b feat/my-feature`).
-2. Ensure `npm run typecheck`, `npm run lint`, and `npm test` pass cleanly.
-3. Submit a Pull Request describing your changes and security considerations (remember: **no external network calls or telemetry**).
+Contributions, bug reports, and format requests are welcome!
+Open an issue or submit a pull request with your changes. Please ensure `npm run typecheck`, `npm run lint`, and `npm test` pass cleanly, and preserve the **zero-telemetry / offline-first** architecture (no external network requests).
 
----
+## Legal Notice
 
-## Security & Contact
-
-- **Privacy Policy:** https://mattoworks.com/digito/privacy
-- **Feedback & Security Disclosures:** `contact@mattoworks.com`
-
----
+Self-signed local X.509 certificates generated inside Digito provide cryptographic integrity, tamper evidence, and authorship binding for everyday verification. For legally regulated Indonesian electronic signatures requiring a government-accredited root CA (*Penyelenggara Sertifikasi Elektronik* / PSrE), consult an accredited provider listed within the extension's **Profiles** view.
 
 ## License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
-
-Built by **Mattoworks** (`PT MATTOWORKS TEKNOLOGI NUSANTARA`).
+[MIT](LICENSE) — Copyright © 2026 PT MATTOWORKS TEKNOLOGI NUSANTARA ([Mattoworks](https://mattoworks.com)).
