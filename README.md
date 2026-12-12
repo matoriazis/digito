@@ -150,4 +150,13 @@ Self-signed local X.509 certificates generated inside Digito provide cryptograph
 
 ## License
 
-[MIT](LICENSE) — Copyright © 2026 PT MATTOWORKS TEKNOLOGI NUSANTARA ([Mattoworks](https://mattoworks.com)).
+[MIT](LICENSE) — Copyright © 2026 [Mattoworks](https://mattoworks.com).
+
+<br />
+
+<div align="center">
+  <sub>Powered by</sub><br />
+  <a href="https://mattoworks.com">
+    <img src="public/icons/mattoworks-logo.png" alt="Mattoworks" height="18" />
+  </a>
+</div>
