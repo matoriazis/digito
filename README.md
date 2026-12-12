@@ -45,8 +45,8 @@ Need to send a scan of your ID card, sign a PDF contract, verify whether a signe
 With **Node.js >= 20** and **npm >= 10** installed:
 
 ```bash
-git clone <repository-url>
-cd sedocs
+git clone https://github.com/matoriazis/digito.git
+cd digito
 npm install
 npm run build
 ```
